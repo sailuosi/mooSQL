@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Xml.Linq;
+using mooSQL.data.Mapping;
 using mooSQL.utils;
 
 namespace mooSQL.data
@@ -14,6 +14,7 @@ namespace mooSQL.data
     {
         private readonly List<FieldInfo> _fields;
         private readonly Type _type;
+        private NameCaseMode? _resolvedNameCase;
 
         MooClient _client;
         /// <summary>
@@ -21,7 +22,7 @@ namespace mooSQL.data
         /// </summary>
         /// <param name="type">Entity type</param>
         public DefaultTypeMap(Type type, MooClient client)
-            : this(type, client, matchUnderscores: false)
+            : this(type, client, matchUnderscores: true)
         {
         }
 
@@ -30,7 +31,7 @@ namespace mooSQL.data
         /// </summary>
         /// <param name="type">Entity type</param>
         /// <param name="client">持有 EntityCash 的客户端</param>
-        /// <param name="matchUnderscores">本实例是否开启去下划线匹配（不依赖全局静态开关）</param>
+        /// <param name="matchUnderscores">本实例是否开启去下划线/跨风格匹配（不依赖全局静态开关）</param>
         public DefaultTypeMap(Type type, MooClient client, bool matchUnderscores)
         {
             this._client = client;
@@ -44,16 +45,61 @@ namespace mooSQL.data
         }
 
         /// <summary>
-        /// 本实例是否允许 User_Id 与 UserId 一类去下划线匹配（与静态 <see cref="MatchNamesWithUnderscores"/> 任一为 true 即生效）。
+        /// 本实例是否允许 User_Id 与 UserId 一类去下划线/跨风格匹配（与静态 <see cref="MatchNamesWithUnderscores"/> 任一为 true 即生效）。
         /// </summary>
         public bool MatchUnderscores { get; set; }
 
-        private bool AllowMatchUnderscores => MatchNamesWithUnderscores || MatchUnderscores;
+        private bool AllowSmartMatch => MatchNamesWithUnderscores || MatchUnderscores;
 
         private EntityContext entityContext {
             get {
                 return _client.EntityCash;
             }
+        }
+
+        /// <summary>
+        /// 解析生效的 NameCase：连接显式值 → 方言默认 → Keep（指纹匹配仍可用）。
+        /// </summary>
+        internal NameCaseMode ResolveNameCase()
+        {
+            if (_resolvedNameCase.HasValue)
+                return _resolvedNameCase.Value;
+
+            var mode = NameCaseMode.Keep;
+            try
+            {
+                var db = _client?.loadDBConfig(0);
+                if (db != null)
+                {
+                    if (db.NameCase != NameCaseMode.None)
+                    {
+                        mode = db.NameCase;
+                    }
+                    else if (db.getDialect != null)
+                    {
+                        var dialect = db.getDialect();
+                        var d = dialect?.expression?.DefaultNameCase ?? NameCaseMode.None;
+                        if (d != NameCaseMode.None)
+                            mode = d;
+                    }
+                }
+            }
+            catch
+            {
+                // 无连接/方言时 Keep；指纹与风格互转仍生效
+            }
+
+            _resolvedNameCase = mode;
+            return mode;
+        }
+
+        private bool NamesEqual(string left, string right)
+        {
+            if (!AllowSmartMatch)
+                return string.Equals(left, right, StringComparison.Ordinal)
+                    || string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+            return ColumnNameMatcher.Equals(left, right, ResolveNameCase());
         }
 
         internal static MethodInfo GetPropertySetterOrThrow(PropertyInfo propertyInfo, Type type)
@@ -118,16 +164,12 @@ namespace mooSQL.data
                 int i = 0;
                 for (; i < ctorParameters.Length; i++)
                 {
-                    if (EqualsCI(ctorParameters[i].Name, names[i]))
+                    if (NamesEqual(ctorParameters[i].Name, names[i]))
                     {
-
-                        continue;
-                    } // exact match
-                    else if (AllowMatchUnderscores && EqualsCIU(ctorParameters[i].Name, names[i]))
-                    { } // match after applying underscores
+                        // name match
+                    }
                     else
                     {
-                        // not a name match
                         break;
                     }
 
@@ -179,7 +221,8 @@ namespace mooSQL.data
                 {
                     foreach (var col in entitiy.Columns)
                     {
-                        if (col.DbColumnName == columnName || col.Alias == columnName)
+                        if (NamesEqual(col.DbColumnName, columnName)
+                            || (!string.IsNullOrEmpty(col.Alias) && NamesEqual(col.Alias, columnName)))
                         {
                             return col.PropertyInfo;
                         }
@@ -207,22 +250,29 @@ namespace mooSQL.data
             // roslyn automatically implemented properties, in particular for get-only properties: <{Name}>k__BackingField;
             var backingFieldName = "<" + columnName + ">k__BackingField";
 
-            // preference order is:
-            // exact match over underscore match, exact case over wrong case, backing fields over regular fields, match-inc-underscores over match-exc-underscores
-            var field = _fields.Find(p => string.Equals(p.Name, columnName, StringComparison.Ordinal))
-                ?? _fields.Find(p => string.Equals(p.Name, backingFieldName, StringComparison.Ordinal))
-                ?? _fields.Find(p => string.Equals(p.Name, columnName, StringComparison.OrdinalIgnoreCase))
-                ?? _fields.Find(p => string.Equals(p.Name, backingFieldName, StringComparison.OrdinalIgnoreCase));
+            FieldInfo field = null;
+            foreach (var f in _fields)
+            {
+                if (NamesEqual(f.Name, columnName) || NamesEqual(f.Name, backingFieldName))
+                {
+                    field = f;
+                    break;
+                }
+            }
 
-            if (field is null && AllowMatchUnderscores)
+            if (field is null && AllowSmartMatch)
             {
                 var effectiveColumnName = columnName.Replace("_", "");
                 backingFieldName = "<" + effectiveColumnName + ">k__BackingField";
-
-                field = _fields.Find(p => string.Equals(p.Name, effectiveColumnName, StringComparison.Ordinal))
-                    ?? _fields.Find(p => string.Equals(p.Name, backingFieldName, StringComparison.Ordinal))
-                    ?? _fields.Find(p => string.Equals(p.Name, effectiveColumnName, StringComparison.OrdinalIgnoreCase))
-                    ?? _fields.Find(p => string.Equals(p.Name, backingFieldName, StringComparison.OrdinalIgnoreCase));
+                foreach (var f in _fields)
+                {
+                    if (NamesEqual(f.Name, effectiveColumnName) || NamesEqual(f.Name, backingFieldName)
+                        || string.Equals(ColumnNameMatcher.Fingerprint(f.Name), ColumnNameMatcher.Fingerprint(columnName), StringComparison.Ordinal))
+                    {
+                        field = f;
+                        break;
+                    }
+                }
             }
 
             if (field != null)
@@ -237,62 +287,13 @@ namespace mooSQL.data
 
         T MatchFirstOrDefault<T>(IList<T> members, string name, Func<T, string> selector) where T : class
         {
-
-
-
             if (members !=null &&  members.Count > 0 )
             {
-                // try exact first
                 foreach (var member in members)
                 {
-                    if (string.Equals(name, selector(member), StringComparison.Ordinal))
+                    if (NamesEqual(name, selector(member)))
                     {
                         return member;
-                    }
-                }
-                // then exact ignoring case
-                foreach (var member in members)
-                {
-                    if (string.Equals(name, selector(member), StringComparison.OrdinalIgnoreCase))
-                    {
-                        return member;
-                    }
-                }
-                if (AllowMatchUnderscores)
-                {
-                    // same again, minus underscore delta
-                    name = name?.Replace("_", "");
-
-                    // match normalized column name vs actual property name
-                    foreach (var member in members)
-                    {
-                        if (string.Equals(name, selector(member), StringComparison.Ordinal))
-                        {
-                            return member;
-                        }
-                    }
-                    foreach (var member in members)
-                    {
-                        if (string.Equals(name, selector(member), StringComparison.OrdinalIgnoreCase))
-                        {
-                            return member;
-                        }
-                    }
-
-                    // match normalized column name vs normalized property name
-                    foreach (var member in members)
-                    {
-                        if (string.Equals(name, selector(member)?.Replace("_", ""), StringComparison.Ordinal))
-                        {
-                            return member;
-                        }
-                    }
-                    foreach (var member in members)
-                    {
-                        if (string.Equals(name, selector(member)?.Replace("_", ""), StringComparison.OrdinalIgnoreCase))
-                        {
-                            return member;
-                        }
                     }
                 }
             }

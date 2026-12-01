@@ -75,7 +75,8 @@ namespace mooSQL.data
         /// <returns>类型映射实例，默认是创建 DefaultTypeMap 的新实例</returns>
 #pragma warning disable CA2211 // Non-constant fields should not be visible - I agree with you, but we can't do that until we break the API
         public ITypeMap GetTypeMapProvider(Type type) {
-            return new DefaultTypeMap(type, this._client);
+            // 与 DataRowMaterializer 一致：默认开启跨风格/忽略大小写列名匹配
+            return new DefaultTypeMap(type, this._client, matchUnderscores: true);
         } 
 #pragma warning restore CA2211 // Non-constant fields should not be visible
     }
