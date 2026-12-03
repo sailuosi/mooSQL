@@ -277,12 +277,6 @@ namespace mooSQL.linq
         #endregion
 
         private void checkBeforeRun(LayerRunType type) {
-            //调试用，打印SQL
-            Context.TopLayer.Root.print((sq) =>
-            {
-                Console.WriteLine(sq);
-            });
-
             if (Context.EntityType != null) { 
 
                 Context.CurrentLayer.suck(Context.EntityType);
