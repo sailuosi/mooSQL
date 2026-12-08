@@ -306,19 +306,29 @@ namespace mooSQL.data
         /// </summary>
         public List<string> addListPara(IEnumerable list, string prefix)
         {
+            return addListPara(list, prefix, DataFam.Undefined);
+        }
+
+        /// <summary>
+        /// 添加列表参数，并可指定库字段类型（与简单 where 强类型绑参同构）。
+        /// </summary>
+        public List<string> addListPara(IEnumerable list, string prefix, DataFam dataFam)
+        {
             if (ps == null)
             {
                 ps = new Paras();
             }
 
             List<string> names = new List<string>();
+            if (list == null)
+                return names;
 
             int i = 0;
             foreach (var item in list)
             {
                 string name = prefix + i;
                 names.Add(dbstr + name);
-                ps.AddByPrefix(name, item, dbstr);
+                ps.AddByPrefix(name, item, dbstr, dataFam);
                 i++;
             }
             return names;

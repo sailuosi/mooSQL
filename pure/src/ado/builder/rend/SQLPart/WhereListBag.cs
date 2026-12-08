@@ -29,6 +29,21 @@ namespace mooSQL.data
         public DBInstance DBLive { get; }
 
         /// <summary>
+        /// 库字段类型。为 <see cref="DataFam.Undefined"/> 时走原三桶路径；有效时走方言强类型发射。
+        /// </summary>
+        public DataFam DataFam { get; set; } = DataFam.Undefined;
+
+        /// <summary>
+        /// 有效 DataFam 下的安全字面量（完整片段，可含 ::cast）。
+        /// </summary>
+        public List<string> typedLiterals { get; private set; }
+
+        /// <summary>
+        /// 有效 DataFam 下的强类型参数值（与简单 where 同构绑参）。
+        /// </summary>
+        public List<object> typedParams { get; private set; }
+
+        /// <summary>
         /// 字段名
         /// </summary>
         public string field;
@@ -63,7 +78,30 @@ namespace mooSQL.data
             this.numValues = new HashSet<string>();
             this.safedStrValues = new HashSet<string>();
             this.unSafeValues = new HashSet<string>();
+            this.typedLiterals = new List<string>();
+            this.typedParams = new List<object>();
         }
+
+        /// <summary>
+        /// 是否启用强类型发射路径。
+        /// </summary>
+        public bool IsTyped => DataFam != DataFam.Undefined;
+
+        /// <summary>
+        /// 已收录项数（旧三桶或 typed 桶）。
+        /// </summary>
+        public int ItemCount
+        {
+            get
+            {
+                if (IsTyped)
+                    return (typedLiterals?.Count ?? 0) + (typedParams?.Count ?? 0);
+                return (numValues?.Count ?? 0)
+                    + (safedStrValues?.Count ?? 0)
+                    + (unSafeValues?.Count ?? 0);
+            }
+        }
+
         /// <summary>
         /// 字段类型
         /// </summary>
@@ -72,8 +110,17 @@ namespace mooSQL.data
         /// <summary>
         /// 泛型方法 newBag（返回 WhereListBag）。
         /// </summary>
-        public static WhereListBag newBag<T>(IEnumerable<T> list, DBInstance dbLive) { 
+        public static WhereListBag newBag<T>(IEnumerable<T> list, DBInstance dbLive) {
+            return newBag(list, dbLive, DataFam.Undefined);
+        }
+
+        /// <summary>
+        /// 泛型 newBag，可指定 <see cref="DataFam"/>。
+        /// </summary>
+        public static WhereListBag newBag<T>(IEnumerable<T> list, DBInstance dbLive, DataFam dataFam)
+        {
             var bag = new WhereListBag(dbLive);
+            bag.DataFam = dataFam;
             var t = typeof(T);
             t = t.UnwrapNullable();
             if (t == typeof(int) || t == typeof(float) || t == typeof(double) || t == typeof(long) || t == typeof(decimal) || t == typeof(short) || t == typeof(byte) || t == typeof(sbyte) || t == typeof(ushort) || t == typeof(uint) || t == typeof(ulong)) {
@@ -88,16 +135,30 @@ namespace mooSQL.data
         /// </summary>
         public static WhereListBag newBag(IEnumerable list, DBInstance dbLive)
         {
+            return newBag(list, dbLive, DataFam.Undefined);
+        }
+
+        /// <summary>
+        /// newBag，可指定 <see cref="DataFam"/>。
+        /// </summary>
+        public static WhereListBag newBag(IEnumerable list, DBInstance dbLive, DataFam dataFam)
+        {
             var bag = new WhereListBag(dbLive);
+            bag.DataFam = dataFam;
             bool isAllNum=true;
-            foreach (var v in list) {
-                var t = v.GetType();
-                if (isAllNum && !(t == typeof(int) || t == typeof(float) || t == typeof(double)))
-                {
-                    //有一个不是数值型，则都不按数值型处理
-                    isAllNum = false;
+            if (list != null)
+            {
+                foreach (var v in list) {
+                    if (v == null)
+                        continue;
+                    var t = v.GetType();
+                    if (isAllNum && !(t == typeof(int) || t == typeof(float) || t == typeof(double)))
+                    {
+                        //有一个不是数值型，则都不按数值型处理
+                        isAllNum = false;
+                    }
+                    bag.addValue(v);
                 }
-                bag.addValue(v);
             }
             if (isAllNum) { 
                 bag.isNumberBag= true;
@@ -114,10 +175,29 @@ namespace mooSQL.data
 
         public int addValues<T>(IEnumerable<T> list) {
             int cc = 0;
+            if (list == null)
+                return cc;
             if (typeof(T) == typeof(string)) {
                 foreach (var v in list) { 
                     var str=v as string;
                     cc+=addStrValue(str);
+                }
+                return cc;
+            }
+
+            if (IsTyped)
+            {
+                foreach (var item in list)
+                {
+                    if (item == null)
+                        continue;
+                    if (item is IEnumerable listed && item is not string && item is not byte[])
+                    {
+                        foreach (var lv in listed)
+                            cc += addValue(lv);
+                        continue;
+                    }
+                    cc += EmitTyped(item);
                 }
                 return cc;
             }
@@ -170,16 +250,19 @@ namespace mooSQL.data
         {
 
             var cc = 0;
+            if (item == null)
+            {
+                return cc; 
+            }
+
+            if (IsTyped)
+                return EmitTyped(item);
+
             var realType = typeof(T);
             var isNum = realType == typeof(Double) || realType == typeof(float) || realType == typeof(int);
 
             var isSafeStr = realType == typeof(Guid) || realType == typeof(Boolean);
 
-            
-            if (item == null)
-            {
-                return cc; 
-            }
             if (isNum)
             {
                 if (numValues.Add(item.ToString()))
@@ -216,45 +299,15 @@ namespace mooSQL.data
             }
             return cc;
         }
-        //存在BUG，停用此写法，改泛型写法
-        //public int addValue(Object item) {
-        //    if (item == null)
-        //    {
-        //        return 0;
-        //    }
-
-        //    var isNum = item is Double || item is float || item is  int;
-
-
-
-        //    if (isNum)
-        //    {
-        //        if (numValues.Add(item.ToString()))
-        //        {
-        //            return 1;
-        //        }
-        //        return 0;
-        //    }
-        //    var isSafeStr = item is Guid || item is Boolean ||item is DateTime;
-        //    var str = item.ToString();
-            
-        //    if (isSafeStr)
-        //    {
-
-        //        addStrValue(str);
-        //        return 1;
-        //    }
-        //    if (item is string v) {
-        //        addStrValue(v);
-        //    }
-        //    return 0;
-        //}
 
         /// <summary>
         /// addStrValue 方法（返回 int）。
         /// </summary>
         public int addStrValue(string str) {
             if (string.IsNullOrWhiteSpace(str)) return 0;
+            if (IsTyped)
+                return EmitTyped(str);
+
             if (isNum(str))
             {
                 return numValues.Add(str) ? 1 : 0;
@@ -266,6 +319,29 @@ namespace mooSQL.data
             }
             return unSafeValues.Add(str)?1:0;
             
+        }
+
+        int EmitTyped(object value)
+        {
+            var exp = DBLive?.expression ?? DBLive?.dialect?.expression;
+            if (exp == null)
+                return 0;
+            var kind = exp.TryEmitWhereInItem(DataFam, value, out var literalSql, out var paramValue);
+            switch (kind)
+            {
+                case WhereInEmitKind.Literal:
+                    if (string.IsNullOrWhiteSpace(literalSql))
+                        return 0;
+                    typedLiterals.Add(literalSql);
+                    return 1;
+                case WhereInEmitKind.Parameter:
+                    if (paramValue == null)
+                        return 0;
+                    typedParams.Add(paramValue);
+                    return 1;
+                default:
+                    return 0;
+            }
         }
 
 
@@ -332,6 +408,19 @@ namespace mooSQL.data
         /// </summary>
         public List<string> toWhereInValues(IEnumerable<string> unSafeParaedNames)
         {
+            if (IsTyped)
+            {
+                var typed = new List<string>();
+                if (typedLiterals != null)
+                    typed.AddRange(typedLiterals);
+                if (unSafeParaedNames != null)
+                {
+                    foreach (var v in unSafeParaedNames)
+                        typed.Add(v);
+                }
+                return typed;
+            }
+
             var mapping = DBLive.dialect.mapping;
             var vals = new List<string>();
             if (isNumberBag)

@@ -886,8 +886,17 @@ namespace mooSQL.data {
             //                frag.paramKey = string.Format("{0}wh_{1}_{2}_{3}", root.paraSeed,this.key,conditions.Count,_whfragIndex) ;
             var paraKey = paraSeed + "whin_" + current.key + "_" + current.wherePart.Count + "_";
 
+            if (bag.ItemCount == 0)
+            {
+                where("1=2");
+                return this;
+            }
 
-            List<string> names = addListPara(bag.unSafeValues, paraKey);
+            List<string> names;
+            if (bag.IsTyped)
+                names = current.addListPara(bag.typedParams, paraKey, bag.DataFam);
+            else
+                names = addListPara(bag.unSafeValues, paraKey);
             var limit = this.DBLive.expression.getWhereInLimit();
             if (limit != null && limit > 0)
             {
@@ -945,7 +954,12 @@ namespace mooSQL.data {
 
         private StepBuilder whereListInner<T>(string key, string op, IEnumerable<T> val)
         {
-            var bag = WhereListBag.newBag(val, DBLive);
+            return whereListInner(key, op, val, DataFam.Undefined);
+        }
+
+        private StepBuilder whereListInner<T>(string key, string op, IEnumerable<T> val, DataFam dataFam)
+        {
+            var bag = WhereListBag.newBag(val, DBLive, dataFam);
             bag.field = key;
             bag.op = op;
             return whereListInner(bag);
@@ -953,7 +967,12 @@ namespace mooSQL.data {
 
         private StepBuilder whereListInner(string key, string op, IEnumerable val)
         {
-            var bag = WhereListBag.newBag(val, DBLive);
+            return whereListInner(key, op, val, DataFam.Undefined);
+        }
+
+        private StepBuilder whereListInner(string key, string op, IEnumerable val, DataFam dataFam)
+        {
+            var bag = WhereListBag.newBag(val, DBLive, dataFam);
             bag.field = key;
             bag.op = op;
             return whereListInner(bag);

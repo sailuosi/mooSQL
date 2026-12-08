@@ -1,9 +1,11 @@
 
 using mooSQL.data.builder;
 using mooSQL.data.model;
+using mooSQL.utils;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -23,6 +25,23 @@ namespace mooSQL.data
             _selectAutoIncrement = "";
             _provideType = "Npgsql.NpgsqlFactory,Npgsql";
             RegisterParameterConverter(DataFam.Guid, TryConvertGuidParameter);
+            RegisterParameterConverter(DataFam.Boolean, TryConvertBooleanParameter);
+            RegisterParameterConverter(DataFam.Date, TryConvertDateParameter);
+            RegisterParameterConverter(DataFam.DateTime, TryConvertDateTimeParameter);
+            RegisterParameterConverter(DataFam.DateTime2, TryConvertDateTimeParameter);
+            RegisterParameterConverter(DataFam.SmallDateTime, TryConvertDateTimeParameter);
+            RegisterParameterConverter(DataFam.DateTimeOffset, TryConvertDateTimeOffsetParameter);
+            RegisterParameterConverter(DataFam.Time, TryConvertTimeParameter);
+            RegisterParameterConverter(DataFam.Int16, TryConvertInt16Parameter);
+            RegisterParameterConverter(DataFam.Int32, TryConvertInt32Parameter);
+            RegisterParameterConverter(DataFam.Int64, TryConvertInt64Parameter);
+            RegisterParameterConverter(DataFam.Long, TryConvertInt64Parameter);
+            RegisterParameterConverter(DataFam.Byte, TryConvertByteParameter);
+            RegisterParameterConverter(DataFam.Double, TryConvertDoubleParameter);
+            RegisterParameterConverter(DataFam.Single, TryConvertSingleParameter);
+            RegisterParameterConverter(DataFam.Decimal, TryConvertDecimalParameter);
+            RegisterParameterConverter(DataFam.Money, TryConvertDecimalParameter);
+            RegisterParameterConverter(DataFam.VarNumeric, TryConvertDecimalParameter);
         }
 
         /// <inheritdoc/>
@@ -58,6 +77,323 @@ namespace mooSQL.data
 
             converted = typed;
             return true;
+        }
+
+        /// <summary>
+        /// PG：先按 DataFam 转换；可 SQL 化则字面量（含 ::cast）；危险串进强类型参数桶。
+        /// </summary>
+        public override WhereInEmitKind TryEmitWhereInItem(
+            DataFam dataFam,
+            object value,
+            out string literalSql,
+            out object paramValue)
+        {
+            literalSql = null;
+            paramValue = null;
+            if (value == null || value == DBNull.Value)
+                return WhereInEmitKind.Skip;
+
+            if (!TryConvertParameter(dataFam, value, out var converted))
+                return WhereInEmitKind.Skip;
+            if (converted == null || converted == DBNull.Value)
+                return WhereInEmitKind.Skip;
+
+            if (TryFormatPgTypedLiteral(dataFam, converted, out literalSql))
+                return WhereInEmitKind.Literal;
+
+            var mapping = dialect?.mapping;
+            var str = converted as string ?? Convert.ToString(converted, CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(str))
+                return WhereInEmitKind.Skip;
+
+            if (IsWhereInSafeStr(str) || RegxUntils.isGUID(str))
+            {
+                if (RegxUntils.isGUID(str) || dataFam == DataFam.Guid)
+                {
+                    literalSql = mapping != null
+                        ? mapping.valueToSQLGuid(str)
+                        : "'" + str + "'::uuid";
+                }
+                else
+                {
+                    literalSql = mapping != null
+                        ? mapping.valueToSQLString(str)
+                        : "'" + str.Replace("'", "''") + "'";
+                }
+                return WhereInEmitKind.Literal;
+            }
+
+            paramValue = converted;
+            return WhereInEmitKind.Parameter;
+        }
+
+        /// <summary>
+        /// 按 DataFam / CLR 输出 PG 推荐强类型字面量（数值 / 布尔 / 日期时间 / uuid）。
+        /// </summary>
+        protected virtual bool TryFormatPgTypedLiteral(DataFam dataFam, object value, out string literalSql)
+        {
+            literalSql = null;
+            var mapping = dialect?.mapping;
+            var inv = CultureInfo.InvariantCulture;
+
+            if (dataFam == DataFam.Guid || value is Guid)
+            {
+                if (value is not Guid g)
+                    return false;
+                literalSql = mapping != null
+                    ? mapping.valueToSQLGuid(g)
+                    : string.Format(inv, "'{0:D}'::uuid", g);
+                return true;
+            }
+
+            if (dataFam == DataFam.Boolean || value is bool)
+            {
+                if (value is not bool b)
+                    return false;
+                literalSql = b ? "TRUE" : "FALSE";
+                return true;
+            }
+
+            if (IsIntegerDataFam(dataFam) || value is byte or sbyte or short or ushort or int or uint or long or ulong)
+            {
+                if (!TryToIntegralString(value, out var num))
+                    return false;
+                literalSql = num;
+                return true;
+            }
+
+            if (dataFam == DataFam.Double || dataFam == DataFam.Single
+                || value is float or double)
+            {
+                literalSql = Convert.ToString(value, inv);
+                return !string.IsNullOrWhiteSpace(literalSql);
+            }
+
+            if (dataFam == DataFam.Decimal || dataFam == DataFam.Money || dataFam == DataFam.VarNumeric
+                || value is decimal)
+            {
+                var n = Convert.ToString(value, inv);
+                if (string.IsNullOrWhiteSpace(n))
+                    return false;
+                // 高精度：显式 ::numeric，避免被当成 double
+                literalSql = n + "::numeric";
+                return true;
+            }
+
+            if (dataFam == DataFam.Date
+#if NET6_0_OR_GREATER
+                || value is DateOnly
+#endif
+                )
+            {
+                if (!TryToDateTime(value, out var d))
+                    return false;
+                literalSql = string.Format(inv, "'{0:yyyy-MM-dd}'::date", d);
+                return true;
+            }
+
+            if (dataFam == DataFam.Time || value is TimeSpan
+#if NET6_0_OR_GREATER
+                || value is TimeOnly
+#endif
+                )
+            {
+                if (!TryToTimeSpan(value, out var t))
+                    return false;
+                literalSql = string.Format(inv, "'{0:D2}:{1:D2}:{2:D2}'::time", t.Hours, t.Minutes, t.Seconds);
+                return true;
+            }
+
+            if (dataFam == DataFam.DateTimeOffset || value is DateTimeOffset)
+            {
+                if (!TryToDateTimeOffset(value, out var dto))
+                    return false;
+                literalSql = string.Format(inv, "'{0:yyyy-MM-dd HH:mm:sszzz}'::timestamptz", dto);
+                return true;
+            }
+
+            if (dataFam == DataFam.DateTime || dataFam == DataFam.DateTime2 || dataFam == DataFam.SmallDateTime
+                || value is DateTime)
+            {
+                if (!TryToDateTime(value, out var dt))
+                    return false;
+                if (dt.Millisecond == 0)
+                    literalSql = string.Format(inv, "'{0:yyyy-MM-dd HH:mm:ss}'::timestamp", dt);
+                else
+                    literalSql = string.Format(inv, "'{0:yyyy-MM-dd HH:mm:ss.fff}'::timestamp", dt);
+                return true;
+            }
+
+            return false;
+        }
+
+        static bool IsIntegerDataFam(DataFam fam)
+            => fam is DataFam.Byte or DataFam.Int16 or DataFam.Int32 or DataFam.Int64 or DataFam.Long;
+
+        static bool TryToIntegralString(object value, out string s)
+        {
+            s = null;
+            try
+            {
+                s = Convert.ToString(Convert.ToInt64(value, CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+                return !string.IsNullOrEmpty(s);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        static bool TryToDateTime(object value, out DateTime dt)
+        {
+            dt = default;
+            if (value is DateTime d)
+            {
+                dt = d;
+                return true;
+            }
+#if NET6_0_OR_GREATER
+            if (value is DateOnly don)
+            {
+                dt = don.ToDateTime(TimeOnly.MinValue);
+                return true;
+            }
+#endif
+            return DateTime.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out dt);
+        }
+
+        static bool TryToDateTimeOffset(object value, out DateTimeOffset dto)
+        {
+            dto = default;
+            if (value is DateTimeOffset d)
+            {
+                dto = d;
+                return true;
+            }
+            return DateTimeOffset.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out dto);
+        }
+
+        static bool TryToTimeSpan(object value, out TimeSpan ts)
+        {
+            ts = default;
+            if (value is TimeSpan t)
+            {
+                ts = t;
+                return true;
+            }
+#if NET6_0_OR_GREATER
+            if (value is TimeOnly ton)
+            {
+                ts = ton.ToTimeSpan();
+                return true;
+            }
+#endif
+            return TimeSpan.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture, out ts);
+        }
+
+        protected bool TryConvertBooleanParameter(object value, out object converted)
+        {
+            converted = value;
+            if (value is bool b)
+            {
+                converted = b;
+                return true;
+            }
+            var s = Convert.ToString(value, CultureInfo.InvariantCulture)?.Trim();
+            if (string.IsNullOrEmpty(s))
+                return false;
+            switch (s.ToLowerInvariant())
+            {
+                case "true":
+                case "t":
+                case "yes":
+                case "y":
+                case "on":
+                case "1":
+                    converted = true;
+                    return true;
+                case "false":
+                case "f":
+                case "no":
+                case "n":
+                case "off":
+                case "0":
+                    converted = false;
+                    return true;
+                default:
+                    if (!bool.TryParse(s, out b))
+                        return false;
+                    converted = b;
+                    return true;
+            }
+        }
+
+        protected bool TryConvertDateParameter(object value, out object converted)
+        {
+            converted = value;
+            if (!TryToDateTime(value, out var dt))
+                return false;
+            converted = dt.Date;
+            return true;
+        }
+
+        protected bool TryConvertDateTimeParameter(object value, out object converted)
+        {
+            converted = value;
+            if (!TryToDateTime(value, out var dt))
+                return false;
+            converted = dt;
+            return true;
+        }
+
+        protected bool TryConvertDateTimeOffsetParameter(object value, out object converted)
+        {
+            converted = value;
+            if (!TryToDateTimeOffset(value, out var dto))
+                return false;
+            converted = dto;
+            return true;
+        }
+
+        protected bool TryConvertTimeParameter(object value, out object converted)
+        {
+            converted = value;
+            if (!TryToTimeSpan(value, out var ts))
+                return false;
+            converted = ts;
+            return true;
+        }
+
+        protected bool TryConvertInt16Parameter(object value, out object converted)
+            => TryConvertNumber(value, out converted, v => Convert.ToInt16(v, CultureInfo.InvariantCulture));
+        protected bool TryConvertInt32Parameter(object value, out object converted)
+            => TryConvertNumber(value, out converted, v => Convert.ToInt32(v, CultureInfo.InvariantCulture));
+        protected bool TryConvertInt64Parameter(object value, out object converted)
+            => TryConvertNumber(value, out converted, v => Convert.ToInt64(v, CultureInfo.InvariantCulture));
+        protected bool TryConvertByteParameter(object value, out object converted)
+            => TryConvertNumber(value, out converted, v => Convert.ToByte(v, CultureInfo.InvariantCulture));
+        protected bool TryConvertDoubleParameter(object value, out object converted)
+            => TryConvertNumber(value, out converted, v => Convert.ToDouble(v, CultureInfo.InvariantCulture));
+        protected bool TryConvertSingleParameter(object value, out object converted)
+            => TryConvertNumber(value, out converted, v => Convert.ToSingle(v, CultureInfo.InvariantCulture));
+        protected bool TryConvertDecimalParameter(object value, out object converted)
+            => TryConvertNumber(value, out converted, v => Convert.ToDecimal(v, CultureInfo.InvariantCulture));
+
+        static bool TryConvertNumber(object value, out object converted, Func<object, object> cast)
+        {
+            converted = value;
+            try
+            {
+                converted = cast(value);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         /// <inheritdoc/>

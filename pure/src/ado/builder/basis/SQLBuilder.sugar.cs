@@ -273,6 +273,36 @@ namespace mooSQL.data
             return whereInCore(key, values);
         }
 
+        /// <summary>
+        /// where in（带库字段类型）：由 <see cref="WhereListBag"/> + 方言发射字面量 / 强类型参数。
+        /// </summary>
+        public virtual SQLBuilder whereIn(string key, IEnumerable values, DataFam dataFam)
+        {
+            if (dataFam == DataFam.Undefined)
+                return whereIn(key, values);
+            if (values == null)
+                return this;
+            var bag = WhereListBag.newBag(values, DBLive, dataFam);
+            bag.field = key;
+            bag.op = " IN ";
+            return where(bag);
+        }
+
+        /// <summary>
+        /// where in（泛型集合 + 库字段类型）。
+        /// </summary>
+        public virtual SQLBuilder whereIn<T>(string key, IEnumerable<T> values, DataFam dataFam)
+        {
+            if (dataFam == DataFam.Undefined)
+                return whereIn(key, values);
+            if (values == null)
+                return this;
+            var bag = WhereListBag.newBag(values, DBLive, dataFam);
+            bag.field = key;
+            bag.op = " IN ";
+            return where(bag);
+        }
+
         /// <summary>IEnumerable 内核入口：转发至 <see cref="whereNotInCore"/>。</summary>
         public virtual SQLBuilder whereNotIn(string key, IEnumerable values)
         {
@@ -283,6 +313,64 @@ namespace mooSQL.data
         public virtual SQLBuilder whereNotIn<T>(string key, IEnumerable<T> values)
         {
             return whereNotInCore(key, values);
+        }
+
+        /// <summary>
+        /// where not in（带库字段类型）：由 <see cref="WhereListBag"/> + 方言发射。
+        /// </summary>
+        public virtual SQLBuilder whereNotIn(string key, IEnumerable values, DataFam dataFam)
+        {
+            if (dataFam == DataFam.Undefined)
+                return whereNotIn(key, values);
+            if (values == null)
+                return this;
+            var bag = WhereListBag.newBag(values, DBLive, dataFam);
+            bag.field = key;
+            bag.op = " NOT IN ";
+            return where(bag);
+        }
+
+        /// <summary>
+        /// where not in（泛型集合 + 库字段类型）。
+        /// </summary>
+        public virtual SQLBuilder whereNotIn<T>(string key, IEnumerable<T> values, DataFam dataFam)
+        {
+            if (dataFam == DataFam.Undefined)
+                return whereNotIn(key, values);
+            if (values == null)
+                return this;
+            var bag = WhereListBag.newBag(values, DBLive, dataFam);
+            bag.field = key;
+            bag.op = " NOT IN ";
+            return where(bag);
+        }
+
+        /// <summary>
+        /// between，并按库字段类型转换边界值（转换失败 → 1=2；两端均可字面量时拼强类型 BETWEEN）。
+        /// </summary>
+        public virtual SQLBuilder whereBetween<T>(string key, T minValue, T maxValue, DataFam dataFam)
+        {
+            if (dataFam == DataFam.Undefined)
+                return whereBetween(key, minValue, maxValue);
+            var exp = Dialect?.expression;
+            if (exp == null)
+                return whereBetween(key, minValue, maxValue);
+
+            var kMin = exp.TryEmitWhereInItem(dataFam, minValue, out var litMin, out var pMin);
+            var kMax = exp.TryEmitWhereInItem(dataFam, maxValue, out var litMax, out var pMax);
+            if (kMin == WhereInEmitKind.Skip || kMax == WhereInEmitKind.Skip)
+                return where("1=2");
+
+            if (kMin == WhereInEmitKind.Literal && kMax == WhereInEmitKind.Literal
+                && !string.IsNullOrWhiteSpace(litMin) && !string.IsNullOrWhiteSpace(litMax))
+            {
+                return where(key + " BETWEEN " + litMin + " AND " + litMax);
+            }
+
+            if (!exp.TryConvertParameter(dataFam, minValue, out var min)
+                || !exp.TryConvertParameter(dataFam, maxValue, out var max))
+                return where("1=2");
+            return whereBetween(key, min, max);
         }
 
         /// <summary>

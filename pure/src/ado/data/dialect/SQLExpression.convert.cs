@@ -1,14 +1,32 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using mooSQL.data.model;
+using mooSQL.utils;
 
 namespace mooSQL.data
 {
+    /// <summary>
+    /// whereIn 列表项在有效 <see cref="DataFam"/> 下的发射形态。
+    /// </summary>
+    public enum WhereInEmitKind
+    {
+        /// <summary>跳过该项。</summary>
+        Skip = 0,
+        /// <summary>安全 SQL 字面量（可含方言 ::cast）。</summary>
+        Literal = 1,
+        /// <summary>强类型 / 普通参数桶。</summary>
+        Parameter = 2,
+    }
+
     /// <summary>
     /// 参数值按物理类型 / 实体列元数据转换（tryParse）。
     /// </summary>
     public abstract partial class SQLExpression
     {
+        static readonly Regex WhereInSafeStrRegex = new Regex("^[0-9a-zA-Z._]+$", RegexOptions.Compiled);
+        static readonly Regex WhereInNumStrRegex = new Regex(@"^[+-]?[0-9]*[.]?[0-9]*$", RegexOptions.Compiled);
         /// <summary>按 <see cref="DataFam"/> 转换参数；成功写出 converted。</summary>
         public delegate bool TryConvertHandler(object value, out object converted);
 
@@ -133,6 +151,86 @@ namespace mooSQL.data
                 return false;
             converted = g;
             return true;
+        }
+
+        /// <summary>
+        /// 有效 DataFam 下，将 whereIn 单项发射为字面量或参数。
+        /// 基类默认复刻 WhereListBag 旧分桶（数字/安全串/GUID → 字面量；其余 → 参数）。
+        /// </summary>
+        public virtual WhereInEmitKind TryEmitWhereInItem(
+            DataFam dataFam,
+            object value,
+            out string literalSql,
+            out object paramValue)
+        {
+            literalSql = null;
+            paramValue = null;
+            if (value == null || value == DBNull.Value)
+                return WhereInEmitKind.Skip;
+
+            var mapping = dialect?.mapping;
+
+            if (value is Guid guid)
+            {
+                literalSql = mapping != null
+                    ? mapping.valueToSQLGuid(guid)
+                    : "'" + guid.ToString("D") + "'";
+                return WhereInEmitKind.Literal;
+            }
+            if (value is bool b)
+            {
+                var bs = b.ToString();
+                literalSql = mapping != null
+                    ? mapping.valueToSQLString(bs)
+                    : "'" + bs + "'";
+                return WhereInEmitKind.Literal;
+            }
+            if (IsWhereInNumericClr(value))
+            {
+                literalSql = Convert.ToString(value, CultureInfo.InvariantCulture);
+                return WhereInEmitKind.Literal;
+            }
+
+            var str = value as string ?? Convert.ToString(value, CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(str))
+                return WhereInEmitKind.Skip;
+
+            if (WhereInNumStrRegex.IsMatch(str) && str != "+" && str != "-" && str != ".")
+            {
+                literalSql = str;
+                return WhereInEmitKind.Literal;
+            }
+            if (IsWhereInSafeStr(str) || RegxUntils.isGUID(str))
+            {
+                if (RegxUntils.isGUID(str))
+                {
+                    literalSql = mapping != null
+                        ? mapping.valueToSQLGuid(str)
+                        : "'" + str + "'";
+                }
+                else
+                {
+                    literalSql = mapping != null
+                        ? mapping.valueToSQLString(str)
+                        : "'" + str + "'";
+                }
+                return WhereInEmitKind.Literal;
+            }
+
+            paramValue = str;
+            return WhereInEmitKind.Parameter;
+        }
+
+        /// <summary>whereIn 简单安全串（与 WhereListBag 同规则）。</summary>
+        protected static bool IsWhereInSafeStr(string str)
+        {
+            return !string.IsNullOrEmpty(str) && WhereInSafeStrRegex.IsMatch(str);
+        }
+
+        static bool IsWhereInNumericClr(object value)
+        {
+            return value is byte or sbyte or short or ushort or int or uint
+                or long or ulong or float or double or decimal;
         }
     }
 }

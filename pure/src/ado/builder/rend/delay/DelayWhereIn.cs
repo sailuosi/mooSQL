@@ -55,10 +55,7 @@ namespace mooSQL.data
             bag.op = _op;
 
             // 显式空袋：避免异常路径把「无元素」误拼成 NOT IN (@p0)
-            int bagCount = (bag.numValues != null ? bag.numValues.Count : 0)
-                + (bag.safedStrValues != null ? bag.safedStrValues.Count : 0)
-                + (bag.unSafeValues != null ? bag.unSafeValues.Count : 0);
-            if (bagCount == 0)
+            if (bag.ItemCount == 0)
                 return EmptyLiteral();
 
             var names = AddUnsafeParas(bag);
@@ -89,11 +86,27 @@ namespace mooSQL.data
         private List<string> AddUnsafeParas(WhereListBag bag)
         {
             var names = new List<string>();
+            var ps = Owner;
+            int i = 0;
+
+            if (bag.IsTyped)
+            {
+                if (bag.typedParams == null || bag.typedParams.Count == 0)
+                    return names;
+                foreach (var item in bag.typedParams)
+                {
+                    string name = _paraKey + i;
+                    names.Add(_dbstr + name);
+                    if (ps != null)
+                        ps.AddByPrefix(name, item, _dbstr, bag.DataFam);
+                    i++;
+                }
+                return names;
+            }
+
             if (bag.unSafeValues == null || bag.unSafeValues.Count == 0)
                 return names;
 
-            var ps = Owner;
-            int i = 0;
             foreach (var item in bag.unSafeValues)
             {
                 string name = _paraKey + i;

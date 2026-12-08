@@ -1507,7 +1507,7 @@ namespace mooSQL.data
             {
                 return cc;
             }
-            var field = MatchQueryField(en, cond.field,kit, loadName);
+            var field = MatchQueryFieldTyped(en, cond.field, kit, loadName, out var dataFam);
             if (field == null) { return cc; }
 
             //解析子条件范围参数
@@ -1517,7 +1517,7 @@ namespace mooSQL.data
 
             if (simpleOps.Contains(cond.op))
             {
-                kit.where(field, cond.value, cond.op);
+                kit.where(field, cond.value, cond.op, dataFam);
                 cc++;
             }
             else
@@ -1528,15 +1528,15 @@ namespace mooSQL.data
                     {
                         if (cond.value is string valstr)
                         {
-                            kit.whereIn(field, Regex.Split(valstr, @"[,;|]"));
+                            kit.whereIn(field, Regex.Split(valstr, @"[,;|]"), dataFam);
                         }
                         else if (cond.value is IEnumerable<string> vals)
                         {
-                            kit.whereIn(field, vals);
+                            kit.whereIn(field, vals, dataFam);
                         }
                         else if (cond.value is IEnumerable vals2)
                         {
-                            kit.whereIn(field, vals2);
+                            kit.whereIn(field, vals2, dataFam);
                         }
                         return cc;
                     }
@@ -1544,15 +1544,15 @@ namespace mooSQL.data
                     {
                         if (cond.value is string valstr)
                         {
-                            kit.whereNotIn(field, Regex.Split(valstr, @"[,;|]"));
+                            kit.whereNotIn(field, Regex.Split(valstr, @"[,;|]"), dataFam);
                         }
                         else if (cond.value is IEnumerable<string> vals)
                         {
-                            kit.whereNotIn(field, vals);
+                            kit.whereNotIn(field, vals, dataFam);
                         }
                         else if (cond.value is IEnumerable vals2)
                         {
-                            kit.whereNotIn(field, vals2);
+                            kit.whereNotIn(field, vals2, dataFam);
                         }
                         return cc;
                     }
@@ -1623,14 +1623,14 @@ namespace mooSQL.data
                         {
                             var vals = Regex.Split(valstr, @"[,;|]");
                             if (vals.Length > 1) {
-                                kit.whereBetween(field, vals[0], vals[1]);
+                                kit.whereBetween(field, vals[0], vals[1], dataFam);
                             }
 
                         }
                         else if (cond.value is IEnumerable<string> vals && vals.Count()>1)
                         {
                             var t = vals.ToList();
-                            kit.whereBetween(field, t[0], t[1]);
+                            kit.whereBetween(field, t[0], t[1], dataFam);
                         }
                         return cc;
                     }
@@ -1657,7 +1657,9 @@ namespace mooSQL.data
                 }
                 if (x.Kind == model.FieldKind.Base)
                 {
-                    if (x.DbColumnName == field || x.Alias == field)
+                    // PropertyName：前端 PageQueryDto 惯例传属性名（如 Kind）；
+                    // Cap 等前缀列 DbColumnName=Kcci_Kind，仅比列名/Alias 会导致条件静默失效。
+                    if (x.DbColumnName == field || x.Alias == field || x.PropertyName == field)
                     {
                         return string.Format("{0}.{1}", mtb, x.DbColumnName);
                     }
@@ -1680,6 +1682,72 @@ namespace mooSQL.data
 
             }
             return null;
+        }
+
+        /// <summary>
+        /// 匹配 QueryField，并输出列有效 <see cref="DataFam"/>（供 where 强类型绑参，尤其 PG）。
+        /// </summary>
+        public string MatchQueryFieldTyped(EntityInfo en, string field, SQLBuilder kit, Func<string> loadName, out DataFam dataFam)
+        {
+            dataFam = DataFam.Undefined;
+            var mtb = en.Alias;
+            if (string.IsNullOrWhiteSpace(mtb))
+            {
+                mtb = resolveTableName(en, loadName, null);
+            }
+            foreach (var x in en.Columns)
+            {
+                if (CheckEdition(kit.DBLive, x) == false)
+                {
+                    continue;
+                }
+                string sql = null;
+                if (x.Kind == model.FieldKind.Base)
+                {
+                    // PropertyName：前端 PageQueryDto 惯例传属性名（如 Kind）；
+                    // Cap 等前缀列 DbColumnName=Kcci_Kind，仅比列名/Alias 会导致条件静默失效。
+                    if (x.DbColumnName == field || x.Alias == field || x.PropertyName == field)
+                    {
+                        sql = string.Format("{0}.{1}", mtb, x.DbColumnName);
+                    }
+                }
+                else if (x.Kind == model.FieldKind.Join)
+                {
+                    if (x.Alias == field)
+                    {
+                        if (string.IsNullOrWhiteSpace(x.SrcTable))
+                            sql = x.SrcField;
+                        else
+                            sql = string.Format("{0}.{1}", x.SrcTable, x.SrcField);
+                    }
+                }
+                else if (x.Kind == model.FieldKind.Free && x.Alias == field)
+                {
+                    sql = x.FreeSQL;
+                }
+
+                if (sql == null)
+                    continue;
+
+                dataFam = ResolveQueryFieldDataFam(kit, x);
+                return sql;
+            }
+            return null;
+        }
+
+        static DataFam ResolveQueryFieldDataFam(SQLBuilder kit, EntityColumn col)
+        {
+            var exp = kit?.Dialect?.expression;
+            if (exp != null)
+                return exp.GetEffectiveDataFam(col);
+            if (col == null)
+                return DataFam.Undefined;
+            if (col.DataType != DataFam.Undefined)
+                return col.DataType;
+            var under = col.UnderType;
+            if (under == typeof(Guid) || under == typeof(Guid?))
+                return DataFam.Guid;
+            return DataFam.Undefined;
         }
     }
 }

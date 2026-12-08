@@ -163,9 +163,9 @@ public class QueryCondition
 
 ### 3.2 安全边界（产品级承诺）
 
-`EntityTranslator.PatchConditionWhere` / `MatchQueryField`：
+`EntityTranslator.PatchConditionWhere` / `MatchQueryField`（条件侧用 `MatchQueryFieldTyped` 带出列 `DataFam`，写入 where 时做参数强类型转换，尤其 PostgreSQL）：
 
-1. **字段白名单**：`field` 必须能在当前实体 `Columns` 中匹配（Base 列名/Alias、Join 的 Alias、Free 的 Alias）；匹配失败则**静默忽略**该条件。  
+1. **字段白名单**：`field` 必须能在当前实体 `Columns` 中匹配（Base 列名/Alias/PropertyName、Join 的 Alias、Free 的 Alias）；匹配失败则**静默忽略**该条件。  
 2. **禁止任意列名直通**：前端不能靠传 `1=1;--` 式字段名扩大查询面。  
 3. **操作符白名单**（大小写不敏感的特殊 op；比较符原样匹配）：
 
