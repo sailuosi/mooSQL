@@ -108,14 +108,23 @@ namespace mooSQL.data.cluster
         private readonly MooClient _client;
         private readonly DBInsCash _cash;
 
+        /// <summary>
+        /// 初始化 RouteResolver 的新实例。
+        /// </summary>
         public RouteResolver(MooClient client, DBInsCash cash)
         {
             _client = client;
             _cash = cash;
         }
 
+        /// <summary>
+        /// Options。
+        /// </summary>
         public MasterSlaveOptions Options => _client?.MasterSlaveOptions ?? new MasterSlaveOptions();
 
+        /// <summary>
+        /// GetGroup。
+        /// </summary>
         public MasterSlaveGroup GetGroup(int position)
         {
             return _client?.getGroupInternal(position);
@@ -134,6 +143,9 @@ namespace mooSQL.data.cluster
             return policy != ReadRoutePolicy.MasterOnly;
         }
 
+        /// <summary>
+        /// ResolveRead。
+        /// </summary>
         public DBInstance ResolveRead(int position, SQLRouteContext ctx = null)
         {
             var group = GetGroup(position);
@@ -174,6 +186,9 @@ namespace mooSQL.data.cluster
                    ?? ResolveWritableForRead(group, position, ctx);
         }
 
+        /// <summary>
+        /// ResolveWrite。
+        /// </summary>
         public DBInstance ResolveWrite(int position, SQLRouteContext ctx = null, DBInstance currentHint = null)
         {
             var group = GetGroup(position);
@@ -216,6 +231,9 @@ namespace mooSQL.data.cluster
             return _client.electIfUnavailable(position, current, ctx?.FailoverElector, "readFallback") ?? current;
         }
 
+        /// <summary>
+        /// ResolveDualWriteTargets。
+        /// </summary>
         public IList<DBInstance> ResolveDualWriteTargets(int position, SQLRouteContext ctx = null)
         {
             var group = GetGroup(position);

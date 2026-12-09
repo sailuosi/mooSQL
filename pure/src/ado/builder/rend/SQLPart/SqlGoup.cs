@@ -378,18 +378,27 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>
+        /// skip。
+        /// </summary>
         public SqlGoup skip(int skip)
         {
             skipNum = skip;
             return this;
         }
 
+        /// <summary>
+        /// take。
+        /// </summary>
         public SqlGoup take(int take)
         {
             pageSize = take;
             return this;
         }
 
+        /// <summary>
+        /// HasSkipTakePaging。
+        /// </summary>
         public bool HasSkipTakePaging() {
             // => skipNum >= 0 || pageSize >= 0;
             if (pageSize > 0 && pageNum > 0) {

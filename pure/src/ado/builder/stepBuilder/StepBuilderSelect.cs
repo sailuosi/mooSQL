@@ -161,6 +161,9 @@ namespace mooSQL.data
             current.skipTake(skip, take);
             return this;
         }
+        /// <summary>
+        /// skip。
+        /// </summary>
         public override SQLBuilder skip(int skip)
         {
             if (unionHolder.Count > 1)
@@ -171,6 +174,9 @@ namespace mooSQL.data
             current.skip(skip);
             return this;
         }
+        /// <summary>
+        /// take。
+        /// </summary>
         public override SQLBuilder take(int skip)
         {
             if (unionHolder.Count > 1)

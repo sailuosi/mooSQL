@@ -6,19 +6,31 @@ namespace mooSQL.data
 {
     /// <summary>对应 SQLBuilder.whereVsOrNull(...).</summary>
     public sealed class WhereVsOrNullstringobjectstringStep : StepBase {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public override int Id { get { return 196743; } }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public override StepKind Kind { get { return StepKind.Where; } }
 
         private readonly string _key;
         private readonly object _val;
         private readonly string _op;
 
+        /// <summary>
+        /// 初始化 WhereVsOrNullstringobjectstringStep 的新实例。
+        /// </summary>
         public WhereVsOrNullstringobjectstringStep(string key, object val, string op)
         {
             _key = key;
             _val = val;
             _op = op;
         }
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (!ConsumeOpened(ref opened))
@@ -35,6 +47,9 @@ namespace mooSQL.data
             hc.Add(_key);
             hc.Add(_op);
         }
+                /// <summary>
+                /// Apply。
+                /// </summary>
                 public override void Apply(SQLBuilder builder) => builder.Inner.whereVsOrNull(_key, _val, _op);
     }
 }

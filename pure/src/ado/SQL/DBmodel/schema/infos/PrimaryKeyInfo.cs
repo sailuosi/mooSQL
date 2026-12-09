@@ -2,10 +2,10 @@ using System.Diagnostics;
 
 namespace mooSQL.data.model
 {
-	[DebuggerDisplay("TableID = {TableID}, PrimaryKeyName = {PrimaryKeyName}, ColumnName = {ColumnName}, Ordinal = {Ordinal}")]
 	/// <summary>
-	/// 类型 PrimaryKeyInfo。
+	/// 主键列元数据信息。
 	/// </summary>
+	[DebuggerDisplay("TableID = {TableID}, PrimaryKeyName = {PrimaryKeyName}, ColumnName = {ColumnName}, Ordinal = {Ordinal}")]
 	public class PrimaryKeyInfo
 	{
 		/// <summary>

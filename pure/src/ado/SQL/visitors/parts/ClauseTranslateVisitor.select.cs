@@ -745,6 +745,9 @@ namespace mooSQL.linq
         bool TryResolvePagingInt(IExpWord? word, out int value)
             => TryResolveInt(word, ParameterValues, out value);
 
+        /// <summary>
+        /// TryResolveInt。
+        /// </summary>
         public static bool TryResolveInt(IExpWord? word, IReadOnlyParaValues? parameterValues, out int value)
         {
             value = 0;

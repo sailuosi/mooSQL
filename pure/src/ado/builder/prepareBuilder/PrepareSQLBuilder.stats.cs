@@ -29,21 +29,66 @@ namespace mooSQL.data
             set { _opened = value; }
         }
 
+        /// <summary>
+        /// 获取或设置 SelectFragmentCount。
+        /// </summary>
         public override int SelectFragmentCount { get { return CountKind(StepKind.Select, StepKind.ClearSelect); } }
+        /// <summary>
+        /// 获取或设置 FromFragmentCount。
+        /// </summary>
         public override int FromFragmentCount { get { return CountKind(StepKind.From, null); } }
+        /// <summary>
+        /// 获取或设置 JoinCount。
+        /// </summary>
         public override int JoinCount { get { return CountKind(StepKind.Join, null); } }
+        /// <summary>
+        /// 获取或设置 FromTotalCount。
+        /// </summary>
         public override int FromTotalCount { get { return FromFragmentCount + JoinCount; } }
+        /// <summary>
+        /// 获取或设置 WhereConditionCount。
+        /// </summary>
         public override int WhereConditionCount { get { return CountKind(StepKind.Where, StepKind.ClearWhere); } }
+        /// <summary>
+        /// 获取或设置 OrderByCount。
+        /// </summary>
         public override int OrderByCount { get { return CountKind(StepKind.OrderBy, null); } }
+        /// <summary>
+        /// 获取或设置 GroupByCount。
+        /// </summary>
         public override int GroupByCount { get { return CountKind(StepKind.GroupBy, null); } }
+        /// <summary>
+        /// 获取或设置 HavingCount。
+        /// </summary>
         public override int HavingCount { get { return CountKind(StepKind.Having, null); } }
+        /// <summary>
+        /// 获取或设置 SetColumnCount。
+        /// </summary>
         public override int SetColumnCount { get { return CountKind(StepKind.Set, null); } }
 
+        /// <summary>
+        /// 获取或设置 HasSelect。
+        /// </summary>
         public override bool HasSelect { get { return SelectFragmentCount > 0; } }
+        /// <summary>
+        /// 获取或设置 HasFrom。
+        /// </summary>
         public override bool HasFrom { get { return FromTotalCount > 0; } }
+        /// <summary>
+        /// 获取或设置 HasWhere。
+        /// </summary>
         public override bool HasWhere { get { return WhereConditionCount > 0; } }
+        /// <summary>
+        /// 获取或设置 HasOrderBy。
+        /// </summary>
         public override bool HasOrderBy { get { return OrderByCount > 0; } }
+        /// <summary>
+        /// 获取或设置 HasGroupBy。
+        /// </summary>
         public override bool HasGroupBy { get { return GroupByCount > 0; } }
+        /// <summary>
+        /// 获取或设置 HasHaving。
+        /// </summary>
         public override bool HasHaving { get { return HavingCount > 0; } }
 
         /// <summary>先 Combine 门面 paraRule，再按步骤磁带 ContributeHash。</summary>

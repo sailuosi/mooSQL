@@ -5,27 +5,48 @@ namespace mooSQL.data
     /// </summary>
     public abstract class WhereKeyCompareStep : StepBase, IStaticSlotStep
     {
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public sealed override StepKind Kind { get { return StepKind.Where; } }
 
         private readonly string _key;
         private readonly object _val;
 
+        /// <summary>
+        /// 初始化 WhereKeyCompareStep 的新实例。
+        /// </summary>
         protected WhereKeyCompareStep(string key, object val)
         {
             _key = key;
             _val = val;
         }
 
+        /// <summary>
+        /// 获取或设置 Key。
+        /// </summary>
         protected string Key { get { return _key; } }
+        /// <summary>
+        /// 获取或设置 Val。
+        /// </summary>
         protected object Val { get { return _val; } }
 
         /// <summary>比较符（如 &gt;、&lt;&gt;）。</summary>
         protected abstract string Op { get; }
 
+        /// <summary>
+        /// 获取或设置 StaticSlotId。
+        /// </summary>
         public int? StaticSlotId { get; private set; }
 
+        /// <summary>
+        /// 获取或设置 StaticSlotName。
+        /// </summary>
         public string StaticSlotName { get; private set; }
 
+        /// <summary>
+        /// 获取或设置 StaticSlotValue。
+        /// </summary>
         public object StaticSlotValue { get { return _val; } }
 
         internal void TryAssignStaticSlot(
@@ -42,6 +63,9 @@ namespace mooSQL.data
                 StaticSlotName = null;
         }
 
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (!ConsumeOpened(ref opened))
@@ -57,6 +81,9 @@ namespace mooSQL.data
             hc.Add(_key);
         }
 
+        /// <summary>
+        /// Apply。
+        /// </summary>
         public override void Apply(SQLBuilder builder)
         {
             if (StaticSlotId != null && !string.IsNullOrEmpty(StaticSlotName))

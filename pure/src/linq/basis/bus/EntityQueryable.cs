@@ -18,9 +18,6 @@ namespace mooSQL.linq
         private readonly IAsyncQueryProvider _queryProvider;
 
         /// <summary>
-        /// 
-        /// </summary>
-        /// <summary>
         /// 由表达式树构造实体查询。
         /// </summary>
         /// <param name="queryProvider">异步查询提供程序。</param>

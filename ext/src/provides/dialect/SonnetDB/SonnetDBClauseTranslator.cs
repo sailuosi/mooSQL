@@ -4,10 +4,19 @@ using mooSQL.linq;
 
 namespace mooSQL.data
 {
+    /// <summary>
+    /// 表示 SonnetDBClauseTranslator。
+    /// </summary>
     public class SonnetDBClauseTranslator : ClauseTranslateVisitor
     {
+        /// <summary>
+        /// 初始化 SonnetDBClauseTranslator 的新实例。
+        /// </summary>
         public SonnetDBClauseTranslator(Dialect dia) : base(dia) { }
 
+        /// <summary>
+        /// TranslateObjectName。
+        /// </summary>
         public override string TranslateObjectName(SqlObjectName name, ConvertType objectType, bool escape, TableOptions tableOptions, bool withoutSuffix = false)
         {
             var res = "";

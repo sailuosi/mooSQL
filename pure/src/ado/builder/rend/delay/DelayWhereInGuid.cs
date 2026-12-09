@@ -25,6 +25,9 @@ namespace mooSQL.data
         private readonly IEnumerable<string> _strings;
         private readonly DBInstance _db;
 
+        /// <summary>
+        /// 初始化 DelayWhereInGuid 的新实例。
+        /// </summary>
         public DelayWhereInGuid(string key, IEnumerable<Guid> oids, DBInstance db)
         {
             _key = key;
@@ -33,6 +36,9 @@ namespace mooSQL.data
             _db = db;
         }
 
+        /// <summary>
+        /// 初始化 DelayWhereInGuid 的新实例。
+        /// </summary>
         public DelayWhereInGuid(string key, IEnumerable<Guid?> oids, DBInstance db)
         {
             _key = key;
@@ -41,6 +47,9 @@ namespace mooSQL.data
             _db = db;
         }
 
+        /// <summary>
+        /// 初始化 DelayWhereInGuid 的新实例。
+        /// </summary>
         public DelayWhereInGuid(string key, IEnumerable<string> oids, DBInstance db)
         {
             _key = key;
@@ -49,6 +58,9 @@ namespace mooSQL.data
             _db = db;
         }
 
+        /// <summary>
+        /// RunCore。
+        /// </summary>
         protected override string RunCore()
         {
             var mapping = _db.dialect.mapping;

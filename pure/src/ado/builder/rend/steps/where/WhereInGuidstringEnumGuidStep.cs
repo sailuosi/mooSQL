@@ -6,22 +6,34 @@ namespace mooSQL.data
     /// <summary>对应 SQLBuilder.whereInGuid(...)。</summary>
     public sealed class WhereInGuidstringEnumGuidStep : WhereListStep, ILiveBindStep
     {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public override int Id { get { return 196711; } }
 
         private readonly IEnumerable<Guid> _OIDs;
 
+        /// <summary>
+        /// 初始化 WhereInGuidstringEnumGuidStep 的新实例。
+        /// </summary>
         public WhereInGuidstringEnumGuidStep(string key, IEnumerable<Guid> OIDs)
             : base(key, OIDs)
         {
             _OIDs = OIDs;
         }
 
+        /// <summary>
+        /// CollectLive。
+        /// </summary>
         public IDelayPara CollectLive(SQLBuilder builder)
         {
             if (_OIDs == null) return null;
             return new DelayWhereInGuid(Key, _OIDs, builder.DBLive);
         }
 
+        /// <summary>
+        /// Apply。
+        /// </summary>
         public override void Apply(SQLBuilder builder)
         {
             if (_OIDs == null) return;

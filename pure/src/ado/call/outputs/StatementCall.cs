@@ -7,12 +7,21 @@ namespace mooSQL.data.call;
 /// </summary>
 public class StatementCall : MethodCall
 {
+    /// <summary>
+    /// 初始化 StatementCall 的新实例。
+    /// </summary>
     public StatementCall() : base("Statement", null)
     {
     }
 
+    /// <summary>
+    /// 获取或设置 Value。
+    /// </summary>
     public Expression? Value { get; set; }
 
+    /// <summary>
+    /// Accept。
+    /// </summary>
     public override MethodCall Accept(MethodVisitor visitor)
         => visitor.VisitStatement(this);
 }

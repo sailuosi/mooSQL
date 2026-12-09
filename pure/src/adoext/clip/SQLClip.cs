@@ -531,6 +531,9 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>
+        /// orderBy。
+        /// </summary>
         public SQLClip orderBy( string orderbySQL)
         {
             this.Context._builder.orderBy(orderbySQL);

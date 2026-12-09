@@ -22,9 +22,15 @@ namespace mooSQL.data
             : CurrentDatabaseOnly ? CurrentDatabaseName
             : null;
 
+        /// <summary>
+        /// 获取或设置 HasDatabaseScope。
+        /// </summary>
         public bool HasDatabaseScope =>
             !string.IsNullOrEmpty(DatabaseName) || CurrentDatabaseOnly;
 
+        /// <summary>
+        /// ShouldIncludeDatabase。
+        /// </summary>
         public bool ShouldIncludeDatabase(string databaseName)
         {
             var scope = EffectiveDatabaseName;

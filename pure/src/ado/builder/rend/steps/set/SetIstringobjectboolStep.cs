@@ -3,13 +3,22 @@ namespace mooSQL.data
     /// <summary>对应 SQLBuilder.setI(..., paramed)。</summary>
     public sealed class SetIstringobjectboolStep : StepBase, IStaticSlotStep
     {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public override int Id { get { return 262197; } }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public override StepKind Kind { get { return StepKind.Set; } }
 
         private readonly string _key;
         private readonly object _val;
         private readonly bool _paramed;
 
+        /// <summary>
+        /// 初始化 SetIstringobjectboolStep 的新实例。
+        /// </summary>
         public SetIstringobjectboolStep(string key, object val, bool paramed)
         {
             _key = key;
@@ -17,10 +26,19 @@ namespace mooSQL.data
             _paramed = paramed;
         }
 
+        /// <summary>
+        /// 获取或设置 StaticSlotId。
+        /// </summary>
         public int? StaticSlotId { get; private set; }
 
+        /// <summary>
+        /// 获取或设置 StaticSlotName。
+        /// </summary>
         public string StaticSlotName { get; private set; }
 
+        /// <summary>
+        /// 获取或设置 StaticSlotValue。
+        /// </summary>
         public object StaticSlotValue { get { return _val; } }
 
         internal void TryAssignStaticSlot(
@@ -38,6 +56,9 @@ namespace mooSQL.data
                 StaticSlotName = null;
         }
 
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (!ConsumeOpened(ref opened))
@@ -55,6 +76,9 @@ namespace mooSQL.data
             hc.Add(_paramed);
         }
 
+        /// <summary>
+        /// Apply。
+        /// </summary>
         public override void Apply(SQLBuilder builder)
         {
             if (StaticSlotId != null && !string.IsNullOrEmpty(StaticSlotName))

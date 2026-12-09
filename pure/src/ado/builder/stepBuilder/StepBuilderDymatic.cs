@@ -27,6 +27,9 @@ namespace mooSQL.data
         /// 获取数据库实例的委托
         /// </summary>
         private Func<int, DBInstance> _loadDBInstance;
+        /// <summary>
+        /// 获取或设置 loadDBInstance。
+        /// </summary>
         public override Func<int, DBInstance> loadDBInstance
         {
             get { return _loadDBInstance; }

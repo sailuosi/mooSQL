@@ -5,8 +5,14 @@ namespace mooSQL.data.call
     /// </summary>
     public class IncludesAsTableCall : MethodCall
     {
+        /// <summary>
+        /// Accept。
+        /// </summary>
         public override MethodCall Accept(MethodVisitor visitor) => visitor.VisitIncludesAsTable(this);
 
+        /// <summary>
+        /// 初始化 IncludesAsTableCall 的新实例。
+        /// </summary>
         public IncludesAsTableCall() : base("IncludesAsTable", null) { }
     }
 }

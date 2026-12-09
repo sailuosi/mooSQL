@@ -3,15 +3,39 @@ namespace mooSQL.data.translation
     /// <summary>DbFunc 表达式注册项（SQL 模板 + 编译元数据）。</summary>
     public sealed class DbFuncExpressionEntry
     {
+        /// <summary>
+        /// 获取或设置 SqlTemplate。
+        /// </summary>
         public string? SqlTemplate { get;set; }
+        /// <summary>
+        /// 获取或设置 IsPredicate。
+        /// </summary>
         public bool IsPredicate { get;set; }
+        /// <summary>
+        /// 获取或设置 PreferServerSide。
+        /// </summary>
         public bool PreferServerSide { get;set; }
+        /// <summary>
+        /// 获取或设置 ServerSideOnly。
+        /// </summary>
         public bool ServerSideOnly { get;set; }
+        /// <summary>
+        /// 获取或设置 Precedence。
+        /// </summary>
         public int Precedence { get;set; } = 100;
+        /// <summary>
+        /// 获取或设置 IsPure。
+        /// </summary>
         public bool IsPure { get;set; } = true;
+        /// <summary>
+        /// 获取或设置 DialectConfiguration。
+        /// </summary>
         public string? DialectConfiguration { get;set; }
         /// <summary>列表 IN / NOT IN 谓词（由 Ext 编译层专用翻译，非字符串模板）。</summary>
         public bool IsInListPredicate { get;set; }
+        /// <summary>
+        /// 获取或设置 IsNotInListPredicate。
+        /// </summary>
         public bool IsNotInListPredicate { get;set; }
         /// <summary>窗口函数（ROW_NUMBER 等 ISqlExtension 链）。</summary>
         public bool IsWindowFunction { get;set; }

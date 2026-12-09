@@ -13,6 +13,9 @@ namespace mooSQL.data
     /// </summary>
     public class SonnetDBDialect : ExtDialect
     {
+        /// <summary>
+        /// 初始化 SonnetDBDialect 的新实例。
+        /// </summary>
         public SonnetDBDialect()
         {
             expression = new SonnetDBExpress(this);
@@ -29,24 +32,48 @@ namespace mooSQL.data
             initVersions();
         }
 
+        /// <summary>
+        /// getCommand。
+        /// </summary>
         public override DbCommand getCommand() => new SndbCommand();
 
+        /// <summary>
+        /// getConnection。
+        /// </summary>
         public override DbConnection getConnection() => new SndbConnection(db.DBConnectStr);
 
+        /// <summary>
+        /// getCmdBuilder。
+        /// </summary>
         public override DbCommandBuilder getCmdBuilder()
             => throw new NotSupportedException("SonnetDB.Data 不提供 DbCommandBuilder。");
 
+        /// <summary>
+        /// getDataAdapter。
+        /// </summary>
         public override DbDataAdapter getDataAdapter()
             => new SonnetDBDataAdapter();
 
+        /// <summary>
+        /// GetBulkCopy。
+        /// </summary>
         public override DbBulkCopy GetBulkCopy()
             => new DbBulkCopyFallback(this.dbInstance);
 
+        /// <summary>
+        /// SupportsMerge。
+        /// </summary>
         public override bool SupportsMerge() => false;
 
+        /// <summary>
+        /// CreateMemberTranslator。
+        /// </summary>
         protected override IMemberTranslator CreateMemberTranslator()
             => new SonnetDBMemberTranslator();
 
+        /// <summary>
+        /// AddCmdPara。
+        /// </summary>
         public override DbParameter AddCmdPara(DbCommand cmd, Parameter para)
         {
             if (cmd is SndbCommand scmd)
@@ -57,6 +84,9 @@ namespace mooSQL.data
             return null;
         }
 
+        /// <summary>
+        /// AddCmdPara。
+        /// </summary>
         public override DbParameter AddCmdPara(DbCommand cmd, string parameterName, Type type, int size, string sourceColumn)
         {
             if (cmd is SndbCommand scmd)

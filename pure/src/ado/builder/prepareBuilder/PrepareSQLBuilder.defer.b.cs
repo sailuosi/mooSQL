@@ -7,24 +7,36 @@ namespace mooSQL.data
     /// </summary>
     public partial class PrepareSQLBuilder
     {
+        /// <summary>
+        /// from。
+        /// </summary>
         public override SQLBuilder from(string asName, Action<SQLBuilder> childFromPart)
         {
             var steps = CaptureChildSteps(childFromPart);
             return Enqueue(new FromSubqueryStep(asName, steps));
         }
 
+        /// <summary>
+        /// join。
+        /// </summary>
         public override SQLBuilder join(string joinKey, string joinSQLString, Action<SQLBuilder> childFromPart)
         {
             var steps = CaptureChildSteps(childFromPart);
             return Enqueue(new JoinSubqueryStep(joinKey, joinSQLString, steps));
         }
 
+        /// <summary>
+        /// select。
+        /// </summary>
         public override SQLBuilder select(string asName, Action<SQLBuilder> doColSelect)
         {
             var steps = CaptureChildSteps(doColSelect);
             return Enqueue(new SelectSubqueryStep(asName, steps));
         }
 
+        /// <summary>
+        /// withSelect。
+        /// </summary>
         public override SQLBuilder withSelect(string name, Action<SQLBuilder> doselect)
         {
             var steps = CaptureChildSteps(doselect);
@@ -54,18 +66,27 @@ namespace mooSQL.data
             return rec.apply();
         }
 
+        /// <summary>
+        /// where。
+        /// </summary>
         public override SQLBuilder where(string key, string op, Action<SQLBuilder> doselect)
         {
             var steps = CaptureChildSteps(doselect);
             return Enqueue(new WhereSubqueryStep(key, op, steps));
         }
 
+        /// <summary>
+        /// where。
+        /// </summary>
         public override SQLBuilder where(Action<SQLBuilder> whereBuilder)
         {
             var steps = CaptureChildSteps(whereBuilder);
             return Enqueue(new WhereFragmentStep(steps));
         }
 
+        /// <summary>
+        /// whereOR。
+        /// </summary>
         public override SQLBuilder whereOR(Action<SQLBuilder> whereBuilder)
         {
             var steps = CaptureChildSteps(whereBuilder);

@@ -2,10 +2,10 @@ using System.Diagnostics;
 
 namespace mooSQL.data.model
 {
-	[DebuggerDisplay("CatalogName = {CatalogName}, SchemaName = {SchemaName}, TableName = {TableName}, IsDefaultSchema = {IsDefaultSchema}, IsView = {IsView}, Description = {Description}")]
 	/// <summary>
-	/// 类型 TableInfo。
+	/// 表元数据信息。
 	/// </summary>
+	[DebuggerDisplay("CatalogName = {CatalogName}, SchemaName = {SchemaName}, TableName = {TableName}, IsDefaultSchema = {IsDefaultSchema}, IsView = {IsView}, Description = {Description}")]
 	public class TableInfo
 	{
 		/// <summary>

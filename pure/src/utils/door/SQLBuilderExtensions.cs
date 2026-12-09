@@ -56,6 +56,9 @@ namespace mooSQL.data
             }
             return tar;
         }
+        /// <summary>
+        /// 获取或设置 useRepo<T, K>。
+        /// </summary>
         public static SooRepository<T, K> useRepo<
 #if NET5_0_OR_GREATER
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
@@ -758,12 +761,18 @@ namespace mooSQL.data
             builder.Client.Translator.prepareDelete<T>(builder, entity, null, tryTableNameLoader(tbname));
             return builder.doDelete();
         }
+        /// <summary>
+        /// 表示 deleteById<T>。
+        /// </summary>
         public static int deleteById<T>(this SQLBuilder builder, object PK, string tbname=null) where T : class
         {
             var kit = builder.useSQL();
             kit.Client.Translator.prepareDeleteByIdT<T>(kit, PK, tryTableNameLoader(tbname));
             return kit.doDelete();
         }
+        /// <summary>
+        /// 表示 deleteByIds<T>。
+        /// </summary>
         public static int deleteByIds<T>(this SQLBuilder builder, object PK, string tbname = null) where T : class
         {
             var kit = builder.useSQL();

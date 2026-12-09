@@ -29,6 +29,9 @@ namespace mooSQL.data
         /// <summary>数据库核心运行实例（架构成员）。</summary>
         public virtual DBInstance DBLive { get; protected set; }
 
+        /// <summary>
+        /// 初始化 SQLBuilder 的新实例。
+        /// </summary>
         protected SQLBuilder() { }
 
         /// <summary>将内核包装为 Prepare 门面（编排捕获 / Apply 适配）。</summary>

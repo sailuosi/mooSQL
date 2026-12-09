@@ -204,6 +204,9 @@ public abstract class TreeSQLBuilder<K,RealMe> where RealMe: TreeSQLBuilder<K, R
         }
         return kit.query();
     }
+    /// <summary>
+    /// buildRootWhere。
+    /// </summary>
     protected void buildRootWhere(SQLBuilder kit)
     {
         //无效的字符串主键

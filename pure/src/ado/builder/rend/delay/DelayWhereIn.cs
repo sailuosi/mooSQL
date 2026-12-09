@@ -17,6 +17,9 @@ namespace mooSQL.data
         private readonly string _paraKey;
         private readonly int? _limit;
 
+        /// <summary>
+        /// 初始化 DelayWhereIn 的新实例。
+        /// </summary>
         public DelayWhereIn(
             string key,
             string op,
@@ -42,6 +45,9 @@ namespace mooSQL.data
             }
         }
 
+        /// <summary>
+        /// RunCore。
+        /// </summary>
         protected override string RunCore()
         {
             if (_makeBag == null)

@@ -4,10 +4,10 @@ namespace mooSQL.data.model
 {
 	using Common;
 
-	[DebuggerDisplay("{ProviderValue}, {DbDataType}")]
 	/// <summary>
-	/// 类型 SQLParameterValue。
+	/// SQL 参数值与数据库类型。
 	/// </summary>
+	[DebuggerDisplay("{ProviderValue}, {DbDataType}")]
 	public class SQLParameterValue
 	{
 		/// <summary>

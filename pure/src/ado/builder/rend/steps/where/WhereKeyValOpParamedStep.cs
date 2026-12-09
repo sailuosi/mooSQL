@@ -3,7 +3,13 @@ namespace mooSQL.data
     /// <summary>对应 <see cref="SQLBuilder.where(string, object, string, bool)"/>。paramed 时走 StaticSlot。</summary>
     public sealed class WhereKeyValOpParamedStep : StepBase, IStaticSlotStep
     {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public override int Id { get { return 196719; } }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public override StepKind Kind { get { return StepKind.Where; } }
 
         private readonly string _key;
@@ -11,6 +17,9 @@ namespace mooSQL.data
         private readonly string _op;
         private readonly bool _paramed;
 
+        /// <summary>
+        /// 初始化 WhereKeyValOpParamedStep 的新实例。
+        /// </summary>
         public WhereKeyValOpParamedStep(string key, object val, string op, bool paramed)
         {
             _key = key;
@@ -42,6 +51,9 @@ namespace mooSQL.data
                 StaticSlotName = null;
         }
 
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (!ConsumeOpened(ref opened))
@@ -61,6 +73,9 @@ namespace mooSQL.data
             hc.Add(_paramed);
         }
 
+        /// <summary>
+        /// Apply。
+        /// </summary>
         public override void Apply(SQLBuilder builder)
         {
             if (StaticSlotId != null && !string.IsNullOrEmpty(StaticSlotName))

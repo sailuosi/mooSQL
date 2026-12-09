@@ -8,6 +8,9 @@ namespace mooSQL.data;
 /// <summary>SonnetDB MemberTranslator：DatePart/DateAdd 走 Pure <see cref="SQLExpression"/>（首期最小）。</summary>
 public class SonnetDBMemberTranslator : DefaultMemberTranslator
 {
+    /// <summary>
+    /// CreateDateMemberTranslator。
+    /// </summary>
     protected override IMemberTranslator CreateDateMemberTranslator() => new DateFunctionsTranslator();
 
     sealed class DateFunctionsTranslator : DateFunctionsTranslatorBase

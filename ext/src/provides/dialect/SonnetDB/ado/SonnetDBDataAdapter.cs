@@ -8,8 +8,14 @@ namespace mooSQL.data
     /// </summary>
     public class SonnetDBDataAdapter : DbDataAdapter
     {
+        /// <summary>
+        /// 初始化 SonnetDBDataAdapter 的新实例。
+        /// </summary>
         public SonnetDBDataAdapter() { }
 
+        /// <summary>
+        /// 初始化 SonnetDBDataAdapter 的新实例。
+        /// </summary>
         public SonnetDBDataAdapter(DbCommand selectCommand)
         {
             SelectCommand = selectCommand;

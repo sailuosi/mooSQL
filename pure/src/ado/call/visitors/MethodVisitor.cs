@@ -999,20 +999,65 @@ namespace mooSQL.data.call
             return method;
         }
 
+        /// <summary>
+        /// VisitAllAsync。
+        /// </summary>
         public virtual MethodCall VisitAllAsync(AllAsyncCall method) => method;
+        /// <summary>
+        /// VisitAnyAsync。
+        /// </summary>
         public virtual MethodCall VisitAnyAsync(AnyAsyncCall method) => method;
+        /// <summary>
+        /// VisitCountAsync。
+        /// </summary>
         public virtual MethodCall VisitCountAsync(CountAsyncCall method) => method;
+        /// <summary>
+        /// VisitLongCountAsync。
+        /// </summary>
         public virtual MethodCall VisitLongCountAsync(LongCountAsyncCall method) => method;
+        /// <summary>
+        /// VisitSumAsync。
+        /// </summary>
         public virtual MethodCall VisitSumAsync(SumAsyncCall method) => method;
+        /// <summary>
+        /// VisitMinAsync。
+        /// </summary>
         public virtual MethodCall VisitMinAsync(MinAsyncCall method) => method;
+        /// <summary>
+        /// VisitMaxAsync。
+        /// </summary>
         public virtual MethodCall VisitMaxAsync(MaxAsyncCall method) => method;
+        /// <summary>
+        /// VisitAverageAsync。
+        /// </summary>
         public virtual MethodCall VisitAverageAsync(AverageAsyncCall method) => method;
+        /// <summary>
+        /// VisitFirstAsync。
+        /// </summary>
         public virtual MethodCall VisitFirstAsync(FirstAsyncCall method) => method;
+        /// <summary>
+        /// VisitFirstOrDefaultAsync。
+        /// </summary>
         public virtual MethodCall VisitFirstOrDefaultAsync(FirstOrDefaultAsyncCall method) => method;
+        /// <summary>
+        /// VisitSingleAsync。
+        /// </summary>
         public virtual MethodCall VisitSingleAsync(SingleAsyncCall method) => method;
+        /// <summary>
+        /// VisitSingleOrDefaultAsync。
+        /// </summary>
         public virtual MethodCall VisitSingleOrDefaultAsync(SingleOrDefaultAsyncCall method) => method;
+        /// <summary>
+        /// VisitContainsAsync。
+        /// </summary>
         public virtual MethodCall VisitContainsAsync(ContainsAsyncCall method) => method;
+        /// <summary>
+        /// VisitElementAtAsync。
+        /// </summary>
         public virtual MethodCall VisitElementAtAsync(ElementAtAsyncCall method) => method;
+        /// <summary>
+        /// VisitElementAtOrDefaultAsync。
+        /// </summary>
         public virtual MethodCall VisitElementAtOrDefaultAsync(ElementAtOrDefaultAsyncCall method) => method;
 
         #endregion

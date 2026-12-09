@@ -46,18 +46,39 @@ namespace mooSQL.data
 
         // ---- 手写核心构造 API（与生成器 SKIP 对齐）----
 
+        /// <summary>
+        /// select。
+        /// </summary>
         public override SQLBuilder select(string columns) => Enqueue(new SelectStep(columns));
 
+        /// <summary>
+        /// from。
+        /// </summary>
         public override SQLBuilder from(string fromPart) => Enqueue(new FromStep(fromPart));
 
+        /// <summary>
+        /// distinct。
+        /// </summary>
         public override SQLBuilder distinct() => Enqueue(DistinctStep.Instance);
 
+        /// <summary>
+        /// orderBy。
+        /// </summary>
         public override SQLBuilder orderBy(string orderByPart) => Enqueue(new OrderByStep(orderByPart));
 
+        /// <summary>
+        /// setPage。
+        /// </summary>
         public override SQLBuilder setPage(int? size, int? num) => Enqueue(new SetPageStep(size, num));
 
+        /// <summary>
+        /// where。
+        /// </summary>
         public override SQLBuilder where(string key) => Enqueue(new WhereRawStep(key));
 
+        /// <summary>
+        /// where。
+        /// </summary>
         public override SQLBuilder where(string key, object val)
         {
             var step = new WhereKeyValStep(key, val);
@@ -65,6 +86,9 @@ namespace mooSQL.data
             return Enqueue(step);
         }
 
+        /// <summary>
+        /// where。
+        /// </summary>
         public override SQLBuilder where(string key, object val, string op)
         {
             var step = new WhereKeyValOpParamedStep(key, val, op, true);
@@ -72,6 +96,9 @@ namespace mooSQL.data
             return Enqueue(step);
         }
 
+        /// <summary>
+        /// where。
+        /// </summary>
         public override SQLBuilder where(string key, object val, string op, bool paramed)
         {
             var step = new WhereKeyValOpParamedStep(key, val, op, paramed);
@@ -85,33 +112,66 @@ namespace mooSQL.data
         /// </summary>
         public override SQLBuilder addResolvedPara(Parameter para) => Enqueue(new AddParaStep(para));
 
+        /// <summary>
+        /// clearSelect。
+        /// </summary>
         public override SQLBuilder clearSelect() => Enqueue(ClearSelectStep.Instance);
 
+        /// <summary>
+        /// clearWhere。
+        /// </summary>
         public override SQLBuilder clearWhere() => Enqueue(ClearWhereStep.Instance);
 
+        /// <summary>
+        /// clearPage。
+        /// </summary>
         public override SQLBuilder clearPage() => Enqueue(ClearPageStep.Instance);
 
+        /// <summary>
+        /// whereBetween<T>。
+        /// </summary>
         public override SQLBuilder whereBetween<T>(string key, T minValue, T maxValue) =>
             Enqueue(new WhereBetweenStep<T>(key, minValue, maxValue));
 
+        /// <summary>
+        /// whereNotBetween<T>。
+        /// </summary>
         public override SQLBuilder whereNotBetween<T>(string key, T minValue, T maxValue) =>
             Enqueue(new WhereNotBetweenStep<T>(key, minValue, maxValue));
 
+        /// <summary>
+        /// whereInCore<T>。
+        /// </summary>
         protected override SQLBuilder whereInCore<T>(string key, IEnumerable<T> values) =>
             Enqueue(new WhereInGenericStep<T>(key, values));
 
+        /// <summary>
+        /// whereNotInCore<T>。
+        /// </summary>
         protected override SQLBuilder whereNotInCore<T>(string key, IEnumerable<T> values) =>
             Enqueue(new WhereNotInGenericStep<T>(key, values));
 
+        /// <summary>
+        /// whereORCore。
+        /// </summary>
         protected override SQLBuilder whereORCore(string key, string[] values) =>
             Enqueue(new WhereORValuesStep<string>(key, values));
 
+        /// <summary>
+        /// 表示 whereORCore<T> 结构。
+        /// </summary>
         protected override SQLBuilder whereORCore<T>(string key, T[] values) where T : struct =>
             Enqueue(new WhereORValuesStep<T>(key, values));
 
+        /// <summary>
+        /// 表示 whereORCore<T> 结构。
+        /// </summary>
         protected override SQLBuilder whereORCore<T>(string key, T?[] values) where T : struct =>
             Enqueue(new WhereORNullableValuesStep<T>(key, values));
 
+        /// <summary>
+        /// whereList<T>。
+        /// </summary>
         public override SQLBuilder whereList<T>(string key, string op, IEnumerable<T> values) =>
             Enqueue(new WhereListGenericStep<T>(key, op, values));
 
@@ -132,6 +192,9 @@ namespace mooSQL.data
 
         // ---- 基础 toXxx（其余见 defer.exec；toSelect 冷热分流见 SQLBuilder.cache.cs）----
 
+        /// <summary>
+        /// toSelectCount。
+        /// </summary>
         public override SQLCmd toSelectCount()
         {
             runBuild();

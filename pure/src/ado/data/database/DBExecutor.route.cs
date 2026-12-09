@@ -9,6 +9,9 @@ namespace mooSQL.data
 
         private bool HasActiveTransaction => session != null;
 
+        /// <summary>
+        /// ResolveTargetInstance。
+        /// </summary>
         public  DBInstance ResolveTargetInstance(SQLCmd sql)
         {
             var anchor = DBLive;

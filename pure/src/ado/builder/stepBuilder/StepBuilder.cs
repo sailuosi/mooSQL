@@ -79,11 +79,17 @@ namespace mooSQL.data
         /// 数据库方言表达式 
         /// </summary>
         private SQLExpression _expression;
+        /// <summary>
+        /// 获取或设置 expression。
+        /// </summary>
         public override SQLExpression expression { get { return _expression; } set { _expression = value; } }
         /// <summary>
         /// 默认 -1 此时为禁用状态。禁用状态下必须传入数据库实例 DbInstance
         /// </summary>
         private int _position= -1;
+        /// <summary>
+        /// 获取或设置 position。
+        /// </summary>
         public override int position { get { return _position; } set { _position = value; } }
 
         internal ISooCache cache;
@@ -217,6 +223,9 @@ namespace mooSQL.data
 
 
         private SqlGoup _current;
+        /// <summary>
+        /// 获取或设置 current。
+        /// </summary>
         public override SqlGoup current { get { return _current; } set { _current = value; } }
 
 
@@ -236,6 +245,9 @@ namespace mooSQL.data
          * 上一个信息组。
          */
         private SqlGoup _preSQL;
+        /// <summary>
+        /// 获取或设置 preSQL。
+        /// </summary>
         public override SqlGoup preSQL { get { return _preSQL; } set { _preSQL = value; } }
         /// <summary>
         /// 参数化前缀种子，传入后将作为所有参数名的前缀。
@@ -255,21 +267,33 @@ namespace mooSQL.data
         /// 层深，递归调用时增长
         /// </summary>
         private int _level= 0;
+        /// <summary>
+        /// 获取或设置 level。
+        /// </summary>
         public override int level { get { return _level; } set { _level = value; } }
         /// <summary>
         /// 当前操作的名称，默认为空字符串。
         /// </summary>
         private string _name= "";
+        /// <summary>
+        /// 获取或设置 name。
+        /// </summary>
         public override string name { get { return _name; } set { _name = value; } }
         /// <summary>
         /// 参数存储体
         /// </summary>
         private Paras _ps= new Paras();
+        /// <summary>
+        /// 获取或设置 ps。
+        /// </summary>
         public override Paras ps { get { return _ps; } set { _ps = value; } }
         /// <summary>
         /// 当执行buildwhere后，缓存结果到这里，以便后续副作用使用。
         /// </summary>
         private string _preWhere= "";
+        /// <summary>
+        /// 获取或设置 preWhere。
+        /// </summary>
         public override string preWhere { get { return _preWhere; } set { _preWhere = value; } }
 
         
@@ -278,6 +302,9 @@ namespace mooSQL.data
         /// </summary>
          
         private string _paraRule = "notEmpty";
+        /// <summary>
+        /// 获取或设置 paraRule。
+        /// </summary>
         public override string paraRule
         {
             get { return _paraRule; }

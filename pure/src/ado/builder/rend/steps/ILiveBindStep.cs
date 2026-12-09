@@ -6,6 +6,9 @@ namespace mooSQL.data
     /// </summary>
     public interface ILiveBindStep
     {
+        /// <summary>
+        /// CollectLive。
+        /// </summary>
         IDelayPara CollectLive(SQLBuilder builder);
     }
 }

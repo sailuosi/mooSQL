@@ -8,6 +8,9 @@ namespace mooSQL.data
     /// </summary>
     public sealed class EntityChangeBag
     {
+        /// <summary>
+        /// CumulationPrefix。
+        /// </summary>
         public const char CumulationPrefix = '$';
 
         readonly Dictionary<string, object> _changes = new Dictionary<string, object>(StringComparer.Ordinal);

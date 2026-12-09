@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,9 +6,15 @@ using System.Threading.Tasks;
 
 namespace mooSQL.auth
 {
+    /// <summary>
+    /// 表示 ItemBuildable<T>。
+    /// </summary>
     public class ItemBuildable<T> where T : Childable
     {
 
+        /// <summary>
+        /// Values。
+        /// </summary>
         public List<T> Values = new List<T>();
 
         private Func<T, string>? onbuildIs;
@@ -19,6 +25,9 @@ namespace mooSQL.auth
 
         private Func<T, bool, string>? onbuildOne;
 
+        /// <summary>
+        /// reset。
+        /// </summary>
         public void reset() {
 
             this.onbuildIs = null;
@@ -61,6 +70,9 @@ namespace mooSQL.auth
 
 
 
+        /// <summary>
+        /// build。
+        /// </summary>
         public bool build(List<string> wh)
         {
             if (this.Values == null || Values.Count == 0) return false;
@@ -102,6 +114,9 @@ namespace mooSQL.auth
             return true;
         }
 
+        /// <summary>
+        /// CopyBuilder。
+        /// </summary>
         public void CopyBuilder(ItemBuildable<T> src)
         {
 

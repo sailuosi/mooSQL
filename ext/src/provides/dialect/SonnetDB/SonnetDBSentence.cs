@@ -10,8 +10,14 @@ namespace mooSQL.data
     /// </summary>
     public class SonnetDBSentence : SQLSentence
     {
+        /// <summary>
+        /// 初始化 SonnetDBSentence 的新实例。
+        /// </summary>
         public SonnetDBSentence(Dialect dia) : base(dia) { }
 
+        /// <summary>
+        /// getTableColumns。
+        /// </summary>
         public override SQLBuilder getTableColumns(string tableName, SQLBuilder builder)
         {
             builder.from("t", t =>
@@ -23,8 +29,14 @@ namespace mooSQL.data
             return builder;
         }
 
+        /// <summary>
+        /// GetDataBaseSql。
+        /// </summary>
         public override string GetDataBaseSql => "SELECT current_database() AS Name";
 
+        /// <summary>
+        /// 获取或设置 GetColumnInfosByTableNameSql。
+        /// </summary>
         public override string GetColumnInfosByTableNameSql =>
             "SELECT column_name AS Name, data_type AS DbTypeText, " +
             "character_maximum_length AS MaxLength, numeric_scale AS Scale, " +
@@ -35,6 +47,9 @@ namespace mooSQL.data
             "ordinal_position AS Position " +
             "FROM information_schema.columns WHERE table_name = '{0}' ORDER BY ordinal_position";
 
+        /// <summary>
+        /// GetDbColumnCaptionsByTableName。
+        /// </summary>
         public override List<DbColumnCaption> GetDbColumnCaptionsByTableName(string tableName)
         {
             try
@@ -52,12 +67,21 @@ namespace mooSQL.data
             }
         }
 
+        /// <summary>
+        /// 获取或设置 GetTableInfoListSql。
+        /// </summary>
         public override string GetTableInfoListSql =>
             "SELECT table_name AS Name, '' AS Comment FROM information_schema.tables WHERE table_type = 'BASE TABLE'";
 
+        /// <summary>
+        /// 获取或设置 GetViewInfoListSql。
+        /// </summary>
         public override string GetViewInfoListSql =>
             "SELECT table_name AS Name, '' AS Description FROM information_schema.tables WHERE table_type = 'VIEW'";
 
+        /// <summary>
+        /// GetDbTableListAll。
+        /// </summary>
         public override List<DbTableInfo> GetDbTableListAll(GetDbTableListOptions options = null)
         {
             var list = GetDbTableList() ?? new List<DbTableInfo>();
@@ -75,6 +99,9 @@ namespace mooSQL.data
             return FinalizeDbTableListAll(list, options);
         }
 
+        /// <summary>
+        /// GetDbSchemaList。
+        /// </summary>
         public override List<DbSchemaInfo> GetDbSchemaList(GetDbSchemaListOptions options = null)
         {
             string db = null;
@@ -93,6 +120,9 @@ namespace mooSQL.data
             };
         }
 
+        /// <summary>
+        /// buildHasTable。
+        /// </summary>
         public override SQLCmd buildHasTable(string TableName)
         {
             // SHOW TABLES 为引擎原生；information_schema.tables 亦列出关系表
@@ -103,8 +133,14 @@ namespace mooSQL.data
                 .toSelect();
         }
 
+        /// <summary>
+        /// GetTablePKName。
+        /// </summary>
         public override string GetTablePKName(string table) => string.Empty;
 
+        /// <summary>
+        /// IsView。
+        /// </summary>
         public override bool? IsView(string tabelOrViewName, string dbName = null)
         {
             if (string.IsNullOrWhiteSpace(tabelOrViewName)) return null;
@@ -124,6 +160,9 @@ namespace mooSQL.data
             }
         }
 
+        /// <summary>
+        /// IsExitsTableCol。
+        /// </summary>
         public override bool? IsExitsTableCol(string table, string col)
         {
             if (string.IsNullOrWhiteSpace(table) || string.IsNullOrWhiteSpace(col)) return null;
@@ -142,6 +181,9 @@ namespace mooSQL.data
             }
         }
 
+        /// <summary>
+        /// IsExitsTableIndex。
+        /// </summary>
         public override bool IsExitsTableIndex(string table, string indexName)
         {
             if (string.IsNullOrWhiteSpace(table) || string.IsNullOrWhiteSpace(indexName)) return false;
@@ -160,6 +202,9 @@ namespace mooSQL.data
             }
         }
 
+        /// <summary>
+        /// IsConnectionLost。
+        /// </summary>
         public override bool IsConnectionLost(Exception ex)
         {
             if (ex == null) return false;

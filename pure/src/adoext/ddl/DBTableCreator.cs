@@ -57,6 +57,9 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>
+        /// preview。
+        /// </summary>
         public DBTableCreator preview()
         {
             this.CreateMode = "preview";

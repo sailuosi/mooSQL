@@ -9,6 +9,9 @@ namespace mooSQL.data
     /// </summary>
     public class SonnetDBMappingPanel : DefaultMappingPanel
     {
+        /// <summary>
+        /// DbDataTypeToSQL。
+        /// </summary>
         public override string DbDataTypeToSQL(DbDataType type)
         {
             switch (type.DataType)

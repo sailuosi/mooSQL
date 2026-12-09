@@ -17,26 +17,41 @@ namespace mooSQL.data
 
         internal bool IsMaterializing => _materializing;
         internal IReadOnlyList<IStep> Steps => _steps;
+        /// <summary>
+        /// 获取或设置 Inner。
+        /// </summary>
         public override StepBuilder Inner => _inner;
 
+        /// <summary>
+        /// 初始化 PrepareSQLBuilder 的新实例。
+        /// </summary>
         public PrepareSQLBuilder()
         {
             _inner = new StepBuilder();
             SyncGatesFromInner();
         }
 
+        /// <summary>
+        /// 初始化 PrepareSQLBuilder 的新实例。
+        /// </summary>
         public PrepareSQLBuilder(string name)
         {
             _inner = new StepBuilder(name);
             SyncGatesFromInner();
         }
 
+        /// <summary>
+        /// 初始化 PrepareSQLBuilder 的新实例。
+        /// </summary>
         public PrepareSQLBuilder(bool lazyInit)
         {
             _inner = new StepBuilder(lazyInit);
             SyncGatesFromInner();
         }
 
+        /// <summary>
+        /// 初始化 PrepareSQLBuilder 的新实例。
+        /// </summary>
         public PrepareSQLBuilder(SQLExpression expression)
         {
             _inner = new StepBuilder(expression);
@@ -63,6 +78,9 @@ namespace mooSQL.data
             return new PrepareSQLBuilder(inner, materializing);
         }
 
+        /// <summary>
+        /// runBuild。
+        /// </summary>
         public override void runBuild(bool? forceRun = null)
         {
             if (forceRun == null && !_dirty) return;
@@ -80,6 +98,9 @@ namespace mooSQL.data
             }
         }
 
+        /// <summary>
+        /// clear。
+        /// </summary>
         public override SQLBuilder clear()
         {
             _steps.Clear();
@@ -90,6 +111,9 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>
+        /// reset。
+        /// </summary>
         public override SQLBuilder reset()
         {
             _steps.Clear();
@@ -100,6 +124,9 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>
+        /// Dispose。
+        /// </summary>
         public override void Dispose()
         {
             if (_inner != null) _inner.Dispose();

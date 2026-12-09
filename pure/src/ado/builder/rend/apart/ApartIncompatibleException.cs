@@ -7,9 +7,18 @@ namespace mooSQL.data
     /// </summary>
     public class ApartIncompatibleException : Exception
     {
+        /// <summary>
+        /// 获取或设置 SourceDbType。
+        /// </summary>
         public DataBaseType SourceDbType { get; }
+        /// <summary>
+        /// 获取或设置 TargetDbType。
+        /// </summary>
         public DataBaseType TargetDbType { get; }
 
+        /// <summary>
+        /// 初始化 ApartIncompatibleException 的新实例。
+        /// </summary>
         public ApartIncompatibleException(DataBaseType source, DataBaseType target)
             : base($"SQLApart was captured for {source} but target StepBuilder uses {target}. Cross-database apart reuse is not supported in this version.")
         {

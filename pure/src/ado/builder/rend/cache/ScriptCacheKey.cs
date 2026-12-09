@@ -14,9 +14,21 @@ namespace mooSQL.data
         /// <summary>方言表达式版本占位；C4 再接真实 VersionNumber。</summary>
         public const string ExpressionVersionPlaceholder = "0";
 
+        /// <summary>
+        /// BuildKindToSelect。
+        /// </summary>
         public const string BuildKindToSelect = "ToSelect";
+        /// <summary>
+        /// BuildKindToInsert。
+        /// </summary>
         public const string BuildKindToInsert = "ToInsert";
+        /// <summary>
+        /// BuildKindToUpdate。
+        /// </summary>
         public const string BuildKindToUpdate = "ToUpdate";
+        /// <summary>
+        /// BuildKindToDelete。
+        /// </summary>
         public const string BuildKindToDelete = "ToDelete";
 
         /// <summary>

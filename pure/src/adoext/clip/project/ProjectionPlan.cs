@@ -19,9 +19,15 @@ namespace mooSQL.data.clip.project
     /// </summary>
     public sealed class ProjectionPlan
     {
+        /// <summary>
+        /// 获取或设置 Source。
+        /// </summary>
         public LambdaExpression Source { get; set; }
         internal List<ColumnSlot> Slots { get; } = new List<ColumnSlot>();
         internal Dictionary<string, ColumnSlot> SlotsByKey { get; } = new Dictionary<string, ColumnSlot>(StringComparer.Ordinal);
+        /// <summary>
+        /// CompiledProjector 委托。
+        /// </summary>
         public Delegate CompiledProjector { get; set; }
         /// <summary>setCache 结果类型标签：缓存的是投影后 R，并区分投影指纹。</summary>
         public string ResultCacheTag { get; set; }
@@ -42,6 +48,9 @@ namespace mooSQL.data.clip.project
             return slot;
         }
 
+        /// <summary>
+        /// ExecuteQuery<T>。
+        /// </summary>
         public IEnumerable<T> ExecuteQuery<T>(SQLBuilder builder)
         {
             var projector = (Func<RowBag, T>)CompiledProjector;
@@ -56,6 +65,9 @@ namespace mooSQL.data.clip.project
             });
         }
 
+        /// <summary>
+        /// ExecuteUnique<T>。
+        /// </summary>
         public T ExecuteUnique<T>(SQLBuilder builder)
         {
             var list = ExecuteQuery<T>(builder);
@@ -71,6 +83,9 @@ namespace mooSQL.data.clip.project
             return n == 1 ? found : default;
         }
 
+        /// <summary>
+        /// ExecutePage<T>。
+        /// </summary>
         public PageOutput<T> ExecutePage<T>(SQLBuilder builder)
         {
             var projector = (Func<RowBag, T>)CompiledProjector;

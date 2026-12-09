@@ -12,6 +12,9 @@ namespace mooSQL.data.translation
         readonly Dictionary<DbFuncRegistryKey, DbFuncExpressionEntry> _entries = new();
         readonly Dictionary<MemberInfo, DbFuncExpressionEntry> _defaultEntries = new();
 
+        /// <summary>
+        /// Register。
+        /// </summary>
         public void Register(MethodInfo method, DbFuncExpressionEntry entry, string? dialectConfiguration = null)
         {
             if (method.IsGenericMethod)
@@ -23,6 +26,9 @@ namespace mooSQL.data.translation
                 _entries[new DbFuncRegistryKey(method, dialectConfiguration)] = entry;
         }
 
+        /// <summary>
+        /// Resolve。
+        /// </summary>
         public DbFuncExpressionEntry? Resolve(MethodInfo method, string? dialectConfiguration = null)
         {
             if (method.IsGenericMethod)
@@ -35,6 +41,9 @@ namespace mooSQL.data.translation
             return def;
         }
 
+        /// <summary>
+        /// 获取或设置 DefaultEntries。
+        /// </summary>
         public IReadOnlyDictionary<MemberInfo, DbFuncExpressionEntry> DefaultEntries => _defaultEntries;
 
         readonly struct DbFuncRegistryKey : IEquatable<DbFuncRegistryKey>

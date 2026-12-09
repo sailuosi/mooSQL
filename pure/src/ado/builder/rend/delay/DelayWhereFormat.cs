@@ -22,6 +22,9 @@ namespace mooSQL.data
             _prefixKey = prefixKey ?? "";
         }
 
+        /// <summary>
+        /// RunCore。
+        /// </summary>
         protected override string RunCore()
         {
             var key = _template ?? "";

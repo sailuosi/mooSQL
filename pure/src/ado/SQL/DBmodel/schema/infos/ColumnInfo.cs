@@ -4,10 +4,10 @@ using mooSQL.data;
 
 namespace mooSQL.data.model
 {
-	[DebuggerDisplay("TableID = {TableID}, Name = {Name}, DataType = {DataType}, Length = {Length}, Precision = {Precision}, Scale = {Scale}")]
 	/// <summary>
-	/// 类型 ColumnInfo。
+	/// 列元数据信息。
 	/// </summary>
+	[DebuggerDisplay("TableID = {TableID}, Name = {Name}, DataType = {DataType}, Length = {Length}, Precision = {Precision}, Scale = {Scale}")]
 	public class ColumnInfo
 	{
 		/// <summary>

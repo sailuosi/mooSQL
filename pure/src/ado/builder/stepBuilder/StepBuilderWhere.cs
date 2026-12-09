@@ -204,6 +204,9 @@ namespace mooSQL.data {
             return this;
         }
 
+        /// <summary>
+        /// whereORCore。
+        /// </summary>
         protected override SQLBuilder whereORCore(string key, string[] values)
         {
             if (values == null)
@@ -216,6 +219,9 @@ namespace mooSQL.data {
             return rise();
         }
 
+        /// <summary>
+        /// whereORCore<T>。
+        /// </summary>
         protected override SQLBuilder whereORCore<T>(string key, T[] values)
         {
             if (values == null)
@@ -228,6 +234,9 @@ namespace mooSQL.data {
             return rise();
         }
 
+        /// <summary>
+        /// whereORCore<T>。
+        /// </summary>
         protected override SQLBuilder whereORCore<T>(string key, T?[] values)
         {
             if (values == null)

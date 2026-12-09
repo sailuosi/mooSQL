@@ -6,16 +6,28 @@ namespace mooSQL.data
     /// </summary>
     public sealed class AddParaStep : StepBase
     {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public override int Id { get { return 458790; } }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public override StepKind Kind { get { return StepKind.Other; } }
 
         private readonly Parameter _para;
 
+        /// <summary>
+        /// 初始化 AddParaStep 的新实例。
+        /// </summary>
         public AddParaStep(Parameter para)
         {
             _para = para ?? throw new System.ArgumentNullException(nameof(para));
         }
 
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             hc.Add(Id);
@@ -23,6 +35,9 @@ namespace mooSQL.data
             hc.Add(_para.raw ? 1 : 0);
         }
 
+        /// <summary>
+        /// Apply。
+        /// </summary>
         public override void Apply(SQLBuilder builder)
         {
             // 每次 Apply 拷一份，避免多轮 runBuild 共享可变 Parameter

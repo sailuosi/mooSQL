@@ -8,12 +8,19 @@ namespace mooSQL.data
     /// </summary>
     public enum WhereStepKind
     {
+        /// <summary>下沉一级括号。</summary>
         Sink,
+        /// <summary>下沉并取非。</summary>
         SinkNot,
+        /// <summary>上浮一级括号。</summary>
         Rise,
+        /// <summary>AND 连接。</summary>
         And,
+        /// <summary>OR 连接。</summary>
         Or,
+        /// <summary>NOT。</summary>
         Not,
+        /// <summary>追加 WhereFrag。</summary>
         AddFrag
     }
 
@@ -22,8 +29,11 @@ namespace mooSQL.data
     /// </summary>
     public sealed class WhereStep
     {
+        /// <summary>步骤类型。</summary>
         public WhereStepKind Kind { get; }
+        /// <summary>连接符（如 AND/OR）。</summary>
         public string Connector { get; }
+        /// <summary>条件碎片；仅 AddFrag 使用。</summary>
         public WhereFrag Frag { get; }
 
         private WhereStep(WhereStepKind kind, string connector, WhereFrag frag)
@@ -33,24 +43,31 @@ namespace mooSQL.data
             Frag = frag;
         }
 
+        /// <summary>创建 Sink 步骤。</summary>
         public static WhereStep OfSink(string connector) =>
             new WhereStep(WhereStepKind.Sink, connector, null);
 
+        /// <summary>创建 SinkNot 步骤。</summary>
         public static WhereStep OfSinkNot(string connector) =>
             new WhereStep(WhereStepKind.SinkNot, connector, null);
 
+        /// <summary>创建 Rise 步骤。</summary>
         public static WhereStep OfRise() =>
             new WhereStep(WhereStepKind.Rise, null, null);
 
+        /// <summary>创建 And 步骤。</summary>
         public static WhereStep OfAnd() =>
             new WhereStep(WhereStepKind.And, null, null);
 
+        /// <summary>创建 Or 步骤。</summary>
         public static WhereStep OfOr() =>
             new WhereStep(WhereStepKind.Or, null, null);
 
+        /// <summary>创建 Not 步骤。</summary>
         public static WhereStep OfNot() =>
             new WhereStep(WhereStepKind.Not, null, null);
 
+        /// <summary>创建 AddFrag 步骤。</summary>
         public static WhereStep OfAddFrag(WhereFrag frag) =>
             new WhereStep(WhereStepKind.AddFrag, null, CloneFragForReplay(frag));
 

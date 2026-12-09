@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -6,20 +6,44 @@ using System.Threading.Tasks;
 
 namespace mooSQL.auth
 {
+    /// <summary>
+    /// 表示 RangeBuildable<T>。
+    /// </summary>
     public class RangeBuildable<T> where T : Childable
     {
+        /// <summary>
+        /// Values。
+        /// </summary>
         public List<T> Values = new List<T>();
 
+        /// <summary>
+        /// 获取或设置 onbuildManyLike。
+        /// </summary>
         public Func<List<T>, string>? onbuildManyLike;
 
+        /// <summary>
+        /// 获取或设置 onbuildLikesByPK。
+        /// </summary>
         public Func<List<T>, string>? onbuildLikesByPK;
 
+        /// <summary>
+        /// 获取或设置 onbuildLike。
+        /// </summary>
         public Func<T, string>? onbuildLike;
 
+        /// <summary>
+        /// 获取或设置 onbuildLikeByPK。
+        /// </summary>
         public Func<T, string>? onbuildLikeByPK;
 
+        /// <summary>
+        /// 获取或设置 onbuildOne。
+        /// </summary>
         public Func<T, bool, string>? onbuildOne;
 
+        /// <summary>
+        /// reset。
+        /// </summary>
         public void reset() { 
             this.onbuildManyLike=null;
             this.onbuildLikesByPK = null;
@@ -28,6 +52,9 @@ namespace mooSQL.auth
             this.onbuildOne = null;
         }
 
+        /// <summary>
+        /// add。
+        /// </summary>
         public bool add(T value)
         {
 
@@ -185,6 +212,9 @@ namespace mooSQL.auth
             return this;
         }
 
+        /// <summary>
+        /// CopyBuilder。
+        /// </summary>
         public void CopyBuilder(RangeBuildable<T> src)
         {
 

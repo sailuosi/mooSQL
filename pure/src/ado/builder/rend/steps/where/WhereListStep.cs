@@ -8,11 +8,20 @@ namespace mooSQL.data
     /// </summary>
     public abstract class WhereListStep : StepBase
     {
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public sealed override StepKind Kind { get { return StepKind.Where; } }
 
+        /// <summary>
+        /// Key。
+        /// </summary>
         protected readonly string Key;
         private readonly IEnumerable _values;
 
+        /// <summary>
+        /// 初始化 WhereListStep 的新实例。
+        /// </summary>
         protected WhereListStep(string key, IEnumerable values)
         {
             Key = key;
@@ -22,6 +31,9 @@ namespace mooSQL.data
         /// <summary>集合引用（供子类 Apply 判定 null）。</summary>
         protected IEnumerable Values { get { return _values; } }
 
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (!ConsumeOpened(ref opened))

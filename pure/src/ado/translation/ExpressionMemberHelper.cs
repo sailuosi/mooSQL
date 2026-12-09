@@ -7,8 +7,14 @@ namespace mooSQL.data.translation
     /// <summary>从 Lambda 提取 MethodInfo / PropertyInfo（注册 Translation 用）。</summary>
     public static class ExpressionMemberHelper
     {
+        /// <summary>
+        /// GetMemberInfo。
+        /// </summary>
         public static MemberInfo GetMemberInfo(LambdaExpression func) => GetMemberInfo(func.Body);
 
+        /// <summary>
+        /// GetMemberInfo。
+        /// </summary>
         public static MemberInfo GetMemberInfo(Expression expr)
         {
             return expr.NodeType switch

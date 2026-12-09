@@ -1,4 +1,4 @@
-﻿// 基础功能说明：
+// 基础功能说明：
 
 using System;
 using System.Collections.Generic;
@@ -46,11 +46,17 @@ namespace mooSQL.auth
                 return true;
             }
         }
+        /// <summary>
+        /// 获取或设置 containValues。
+        /// </summary>
         public List<T> containValues
         {
             get { return containRange.Values; }
         }
 
+        /// <summary>
+        /// 获取或设置 bindValues。
+        /// </summary>
         public List<T> bindValues
         {
             get { return bindRange.Values; }

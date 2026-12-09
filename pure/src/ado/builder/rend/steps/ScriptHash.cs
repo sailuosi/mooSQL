@@ -10,6 +10,9 @@ namespace mooSQL.data
     {
         private int _hash;
 
+        /// <summary>
+        /// Add。
+        /// </summary>
         public void Add(int value)
         {
 #if NET6_0_OR_GREATER
@@ -19,6 +22,9 @@ namespace mooSQL.data
 #endif
         }
 
+        /// <summary>
+        /// Add。
+        /// </summary>
         public void Add(bool value)
         {
 #if NET6_0_OR_GREATER
@@ -28,6 +34,9 @@ namespace mooSQL.data
 #endif
         }
 
+        /// <summary>
+        /// Add。
+        /// </summary>
         public void Add(string value)
         {
 #if NET6_0_OR_GREATER
@@ -37,6 +46,9 @@ namespace mooSQL.data
 #endif
         }
 
+        /// <summary>
+        /// Add。
+        /// </summary>
         public void Add(object value)
         {
             // 装箱值类型必须拆开再累加：HashCode.Combine(object) 在 T=object 时走引用分支，
@@ -73,6 +85,9 @@ namespace mooSQL.data
 #endif
         }
 
+        /// <summary>
+        /// ToHashCode。
+        /// </summary>
         public int ToHashCode()
         {
             return _hash;

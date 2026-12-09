@@ -5,6 +5,9 @@ namespace mooSQL.data
     /// </summary>
     public static class ResultCacheKey
     {
+        /// <summary>
+        /// UserPrefix。
+        /// </summary>
         public const string UserPrefix = "RC:USER:";
 
         /// <summary>

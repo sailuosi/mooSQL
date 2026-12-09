@@ -8,12 +8,18 @@ namespace mooSQL.data
         private readonly string _template;
         private readonly object[] _values;
 
+        /// <summary>
+        /// 初始化 DelayFormatSQL 的新实例。
+        /// </summary>
         public DelayFormatSQL(string template, object[] values)
         {
             _template = template;
             _values = values ?? new object[0];
         }
 
+        /// <summary>
+        /// RunCore。
+        /// </summary>
         protected override string RunCore()
         {
             if (Owner == null)

@@ -300,6 +300,9 @@ namespace mooSQL.data
             }
             return false;
         }
+        /// <summary>
+        /// setSaveTableByEn。
+        /// </summary>
         protected virtual bool setSaveTableByEn(SQLBuilder builder, EntityInfo en, Func<string> loadName = null)
         {
             string tbname = resolveTableName(en, loadName, en);
@@ -733,6 +736,9 @@ namespace mooSQL.data
                 throw new Exception("设置主键失败！未找到主键或者where条件未定义！");
             }
         }
+        /// <summary>
+        /// setPKWhereRangeByValues。
+        /// </summary>
         public virtual void setPKWhereRangeByValues(SQLBuilder builder, IEnumerable vals, EntityInfo en)
         {
             bool gotWhere = false;
@@ -859,6 +865,9 @@ namespace mooSQL.data
             var en = builder.Client.EntityCash.getEntityInfo<T>();
              prepareDeleteById(builder,en,id,loadName);
         }
+        /// <summary>
+        /// prepareDeleteByIdsT<T>。
+        /// </summary>
         public void prepareDeleteByIdsT<T>(SQLBuilder builder, IEnumerable id, Func<string> loadName = null)
         {
             var en = builder.Client.EntityCash.getEntityInfo<T>();
@@ -899,6 +908,9 @@ namespace mooSQL.data
             this.fireReadyDelete(builder, id, en.Type, en);
         }
 
+        /// <summary>
+        /// prepareDeleteByIds。
+        /// </summary>
         public void prepareDeleteByIds(SQLBuilder builder, EntityInfo en, IEnumerable vals, Func<string> loadName = null)
         {
             if (vals == null)

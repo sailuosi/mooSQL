@@ -6,17 +6,29 @@ namespace mooSQL.data
 {
     /// <summary>对应 SQLBuilder.whereNotLike(...).</summary>
     public sealed class WhereNotLikestringobjectStep : StepBase {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public override int Id { get { return 196738; } }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public override StepKind Kind { get { return StepKind.Where; } }
 
         private readonly string _key;
         private readonly object _val;
 
+        /// <summary>
+        /// 初始化 WhereNotLikestringobjectStep 的新实例。
+        /// </summary>
         public WhereNotLikestringobjectStep(string key, object val)
         {
             _key = key;
             _val = val;
         }
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (!ConsumeOpened(ref opened))
@@ -31,6 +43,9 @@ namespace mooSQL.data
             hc.Add(emit ? 1 : 0);
             hc.Add(_key);
         }
+                /// <summary>
+                /// Apply。
+                /// </summary>
                 public override void Apply(SQLBuilder builder) => builder.Inner.whereNotLike(_key, _val);
     }
 }

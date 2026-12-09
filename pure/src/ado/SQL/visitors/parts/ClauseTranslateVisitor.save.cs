@@ -1,4 +1,4 @@
-﻿/*
+/*
  * * Update Insert 语句构造
  */
 using mooSQL.data.model;
@@ -203,6 +203,9 @@ namespace mooSQL.linq
         /// <summary>方言 upsert 冲突更新子句关键字；返回 null 表示不支持原生 upsert。</summary>
         protected virtual string? GetInsertOrUpdateDuplicateSuffix() => null;
 
+        /// <summary>
+        /// VisitInsertSetWord。
+        /// </summary>
         protected void VisitInsertSetWord(SetWord clause)
         {
             var fid = VisitIExpWord(clause.Column);
@@ -210,6 +213,9 @@ namespace mooSQL.linq
             builder.setI(fid.ToString(), v.ToString(), false);
         }
 
+        /// <summary>
+        /// VisitUpdateSetWord。
+        /// </summary>
         protected void VisitUpdateSetWord(SetWord clause)
         {
             var fid = VisitIExpWord(clause.Column);

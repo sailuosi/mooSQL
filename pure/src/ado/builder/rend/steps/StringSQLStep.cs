@@ -6,8 +6,14 @@ namespace mooSQL.data
     /// </summary>
     public abstract class StringSQLStep : StepBase
     {
+        /// <summary>
+        /// Sql。
+        /// </summary>
         protected readonly string Sql;
 
+        /// <summary>
+        /// 初始化 StringSQLStep 的新实例。
+        /// </summary>
         protected StringSQLStep(string sql)
         {
             Sql = sql;
@@ -22,6 +28,9 @@ namespace mooSQL.data
         /// <summary>已通过门控（或不门控）时是否产出 SQL。默认 true；WhereControl 固定 false。</summary>
         protected virtual bool ResolveEmit(string paraRule) { return true; }
 
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public sealed override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (GateByOpened && !ConsumeOpened(ref opened))

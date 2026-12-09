@@ -79,9 +79,21 @@ namespace mooSQL.data
         public virtual string concat(string left, string right)
             => stringConcat(left, right);
 
+        /// <summary>
+        /// lower。
+        /// </summary>
         public virtual string lower(string expr) => $"LOWER({expr})";
+        /// <summary>
+        /// upper。
+        /// </summary>
         public virtual string upper(string expr) => $"UPPER({expr})";
+        /// <summary>
+        /// trim。
+        /// </summary>
         public virtual string trim(string expr) => $"TRIM({expr})";
+        /// <summary>
+        /// length。
+        /// </summary>
         public virtual string length(string expr) => $"LENGTH({expr})";
 
         /// <summary>COALESCE 片段。</summary>
@@ -166,21 +178,69 @@ namespace mooSQL.data
 
         /// <summary>单参数数学函数（registry-first 默认 SQL Server 风格）。</summary>
         public virtual string abs(string expr) => $"ABS({expr})";
+        /// <summary>
+        /// acos。
+        /// </summary>
         public virtual string acos(string expr) => $"ACOS({expr})";
+        /// <summary>
+        /// asin。
+        /// </summary>
         public virtual string asin(string expr) => $"ASIN({expr})";
+        /// <summary>
+        /// atan。
+        /// </summary>
         public virtual string atan(string expr) => $"ATAN({expr})";
+        /// <summary>
+        /// ceiling。
+        /// </summary>
         public virtual string ceiling(string expr) => $"CEILING({expr})";
+        /// <summary>
+        /// cos。
+        /// </summary>
         public virtual string cos(string expr) => $"COS({expr})";
+        /// <summary>
+        /// cosh。
+        /// </summary>
         public virtual string cosh(string expr) => $"COSH({expr})";
+        /// <summary>
+        /// exp。
+        /// </summary>
         public virtual string exp(string expr) => $"EXP({expr})";
+        /// <summary>
+        /// floor。
+        /// </summary>
         public virtual string floor(string expr) => $"FLOOR({expr})";
+        /// <summary>
+        /// log。
+        /// </summary>
         public virtual string log(string expr) => $"LOG({expr})";
+        /// <summary>
+        /// log10。
+        /// </summary>
         public virtual string log10(string expr) => $"LOG10({expr})";
+        /// <summary>
+        /// sign。
+        /// </summary>
         public virtual string sign(string expr) => $"SIGN({expr})";
+        /// <summary>
+        /// sin。
+        /// </summary>
         public virtual string sin(string expr) => $"SIN({expr})";
+        /// <summary>
+        /// sinh。
+        /// </summary>
         public virtual string sinh(string expr) => $"SINH({expr})";
+        /// <summary>
+        /// sqrt。
+        /// </summary>
         public virtual string sqrt(string expr) => $"SQRT({expr})";
+        /// <summary>
+        /// tan。
+        /// </summary>
         public virtual string tan(string expr) => $"TAN({expr})";
+        /// <summary>
+        /// tanh。
+        /// </summary>
         public virtual string tanh(string expr) => $"TANH({expr})";
 
         /// <summary>CharIndex(substring, str) — 1-based；方言 override 于 Express。</summary>

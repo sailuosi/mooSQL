@@ -10,25 +10,49 @@ namespace mooSQL.data.translation
     /// </summary>
     public class TranslationRegistration<TContext> where TContext : class
     {
+        /// <summary>
+        /// TranslateFunc 委托。
+        /// </summary>
         public delegate Expression? TranslateFunc(TContext translationContext, Expression member, TranslationFlags translationFlags);
+        /// <summary>
+        /// TranslateMethodFunc 委托。
+        /// </summary>
         public delegate Expression? TranslateMethodFunc(TContext translationContext, MethodCallExpression methodCall, TranslationFlags translationFlags);
+        /// <summary>
+        /// TranslateMemberAccessFunc 委托。
+        /// </summary>
         public delegate Expression? TranslateMemberAccessFunc(TContext translationContext, MemberExpression memberExpression, TranslationFlags translationFlags);
 
+        /// <summary>
+        /// 表示 MemberReplacement。
+        /// </summary>
         public sealed class MemberReplacement
         {
+            /// <summary>
+            /// MemberReplacement.MemberReplacement。
+            /// </summary>
             public MemberReplacement(LambdaExpression pattern, LambdaExpression replacement)
             {
                 Pattern = pattern;
                 Replacement = replacement;
             }
 
+            /// <summary>
+            /// 获取或设置 MemberReplacement.Pattern。
+            /// </summary>
             public LambdaExpression Pattern;
+            /// <summary>
+            /// 获取或设置 MemberReplacement.Replacement。
+            /// </summary>
             public LambdaExpression Replacement;
         }
 
         readonly Dictionary<MemberInfo, TranslateFunc> _translations = new();
         Dictionary<MemberInfo, MemberReplacement>? _replacements;
 
+        /// <summary>
+        /// RegisterMethodInternal。
+        /// </summary>
         public void RegisterMethodInternal(LambdaExpression methodCallPattern, TranslateMethodFunc translateMethodFunc, bool isGenericTypeMatch)
         {
             var methodInfo = ExpressionMemberHelper.GetMemberInfo(methodCallPattern) as MethodInfo
@@ -40,6 +64,9 @@ namespace mooSQL.data.translation
             _translations[methodInfo] = (ctx, member, flags) => translateMethodFunc(ctx, (MethodCallExpression)member, flags);
         }
 
+        /// <summary>
+        /// RegisterMemberInternal。
+        /// </summary>
         public void RegisterMemberInternal(LambdaExpression memberAccessPattern, TranslateMemberAccessFunc translateMemberAccessFunc)
         {
             var memberInfo = ExpressionMemberHelper.GetMemberInfo(memberAccessPattern);
@@ -50,6 +77,9 @@ namespace mooSQL.data.translation
             _translations[memberInfo] = (ctx, member, flags) => translateMemberAccessFunc(ctx, (MemberExpression)member, flags);
         }
 
+        /// <summary>
+        /// RegisterConstructorInternal。
+        /// </summary>
         public void RegisterConstructorInternal(LambdaExpression memberAccessPattern, TranslateFunc translateConstructorFunc)
         {
             var memberInfo = ExpressionMemberHelper.GetMemberInfo(memberAccessPattern);
@@ -60,6 +90,9 @@ namespace mooSQL.data.translation
             _translations[memberInfo] = translateConstructorFunc;
         }
 
+        /// <summary>
+        /// RegisterMemberReplacement。
+        /// </summary>
         public void RegisterMemberReplacement(LambdaExpression pattern, LambdaExpression replacement)
         {
             var memberInfo = ExpressionMemberHelper.GetMemberInfo(pattern);
@@ -84,6 +117,9 @@ namespace mooSQL.data.translation
             _replacements.Add(memberInfo, new MemberReplacement(pattern, replacement));
         }
 
+        /// <summary>
+        /// GetTranslation。
+        /// </summary>
         public TranslateFunc? GetTranslation(MemberInfo member)
         {
             if (member is MethodInfo mi)
@@ -99,6 +135,9 @@ namespace mooSQL.data.translation
             return func;
         }
 
+        /// <summary>
+        /// GetMemberReplacementInfo。
+        /// </summary>
         public MemberReplacement? GetMemberReplacementInfo(MemberInfo member)
         {
             if (_replacements != null && _replacements.TryGetValue(member, out var replacement))
@@ -106,6 +145,9 @@ namespace mooSQL.data.translation
             return null;
         }
 
+        /// <summary>
+        /// ProvideReplacement。
+        /// </summary>
         public Expression? ProvideReplacement(Expression expression)
         {
             MemberInfo memberInfo;

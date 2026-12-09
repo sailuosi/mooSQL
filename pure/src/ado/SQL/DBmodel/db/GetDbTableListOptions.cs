@@ -10,10 +10,15 @@ namespace mooSQL.data
     /// </summary>
     public enum DbTableListSortBy
     {
+        /// <summary>不排序。</summary>
         None = 0,
+        /// <summary>按表名。</summary>
         Name = 1,
+        /// <summary>按注释。</summary>
         Comment = 2,
+        /// <summary>按行数。</summary>
         RowCount = 3,
+        /// <summary>按 schema。</summary>
         Schema = 4,
     }
 
@@ -22,9 +27,13 @@ namespace mooSQL.data
     /// </summary>
     public class DbTableListSqlColumns
     {
+        /// <summary>表名列。</summary>
         public string Name { get; set; }
+        /// <summary>注释列。</summary>
         public string Comment { get; set; }
+        /// <summary>行数列。</summary>
         public string RowCount { get; set; }
+        /// <summary>Schema 列。</summary>
         public string Schema { get; set; }
         /// <summary>库名/catalog 列（MySQL TABLE_SCHEMA、ClickHouse database 等）。</summary>
         public string Database { get; set; }
@@ -121,6 +130,7 @@ namespace mooSQL.data
                 && databaseName.Equals(scope, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>按表名排序。</summary>
         public GetDbTableListOptions OrderByName(bool descending = false)
         {
             SortBy = DbTableListSortBy.Name;
@@ -128,6 +138,7 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>按行数排序。</summary>
         public GetDbTableListOptions OrderByCount(bool descending = false)
         {
             SortBy = DbTableListSortBy.RowCount;
@@ -135,6 +146,7 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>按注释排序。</summary>
         public GetDbTableListOptions OrderByComment(bool descending = false)
         {
             SortBy = DbTableListSortBy.Comment;
@@ -142,6 +154,7 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>按 schema 排序。</summary>
         public GetDbTableListOptions OrderBySchema(bool descending = false)
         {
             SortBy = DbTableListSortBy.Schema;

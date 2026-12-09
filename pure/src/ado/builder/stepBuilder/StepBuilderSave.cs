@@ -245,6 +245,9 @@ namespace mooSQL.data
         /// 用来执行的SQL语句。
         /// </summary>
         private List<string> _todoSQLs= new List<string>();
+        /// <summary>
+        /// 获取或设置 todoSQLs。
+        /// </summary>
         public List<string> todoSQLs { get { return _todoSQLs; } set { _todoSQLs = value; } }
         /// <summary>
         /// 用于创建 insert into values 多行值的SQL移动到下一行。

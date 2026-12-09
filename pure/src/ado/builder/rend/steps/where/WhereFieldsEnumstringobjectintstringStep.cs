@@ -7,7 +7,13 @@ namespace mooSQL.data
     /// <summary>对应 SQLBuilder.whereFields(...).</summary>
     public sealed class WhereFieldsEnumstringobjectintstringStep : StepBase
     {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public override int Id { get { return 196698; } }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public override StepKind Kind { get { return StepKind.Where; } }
 
         private readonly IEnumerable<string> _fields;
@@ -15,6 +21,9 @@ namespace mooSQL.data
         private readonly int _SinkMode;
         private readonly string _op;
 
+        /// <summary>
+        /// 初始化 WhereFieldsEnumstringobjectintstringStep 的新实例。
+        /// </summary>
         public WhereFieldsEnumstringobjectintstringStep(IEnumerable<string> fields, object value, int SinkMode, string op)
         {
             _fields = fields;
@@ -22,6 +31,9 @@ namespace mooSQL.data
             _SinkMode = SinkMode;
             _op = op;
         }
+        /// <summary>
+        /// ContributeHash。
+        /// </summary>
         public override void ContributeHash(ref ScriptHash hc, string paraRule, ref bool opened)
         {
             if (!ConsumeOpened(ref opened))
@@ -38,6 +50,9 @@ namespace mooSQL.data
             hc.Add(_SinkMode);
             hc.Add(_op);
         }
+                /// <summary>
+                /// Apply。
+                /// </summary>
                 public override void Apply(SQLBuilder builder) => builder.Inner.whereFields(_fields, _value, _SinkMode, _op);
     }
 }

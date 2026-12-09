@@ -132,6 +132,9 @@ namespace mooSQL.data
             }
         }
 
+        /// <summary>
+        /// IsNavTo。
+        /// </summary>
         public static bool IsNavTo(PropertyInfo prop, Type relatedType)
         {
             if (prop == null || relatedType == null) return false;
@@ -145,6 +148,9 @@ namespace mooSQL.data
             return false;
         }
 
+        /// <summary>
+        /// IsCollectionNav。
+        /// </summary>
         public static bool IsCollectionNav(Type type)
         {
             if (type == null || type == typeof(string)) return false;
@@ -152,6 +158,9 @@ namespace mooSQL.data
             return GetCollectionElementType(type) != null;
         }
 
+        /// <summary>
+        /// GetCollectionElementType。
+        /// </summary>
         public static Type GetCollectionElementType(Type type)
         {
             if (type == null) return null;
