@@ -320,6 +320,58 @@ namespace mooSQL.data
         }
 
         /// <summary>
+        /// 字符串为空（null 或 ''）。
+        /// </summary>
+        public SQLClip whereIsEmpty(Expression<Func<string>> fieldSelector)
+        {
+            var field = provider.PatchOutField(fieldSelector);
+            if (!string.IsNullOrWhiteSpace(field))
+            {
+                Context.Builder.whereIsEmpty(field);
+            }
+            return this;
+        }
+
+        /// <summary>
+        /// 字符串非空（非 null 且非 ''）。
+        /// </summary>
+        public SQLClip whereIsNotEmpty(Expression<Func<string>> fieldSelector)
+        {
+            var field = provider.PatchOutField(fieldSelector);
+            if (!string.IsNullOrWhiteSpace(field))
+            {
+                Context.Builder.whereIsNotEmpty(field);
+            }
+            return this;
+        }
+
+        /// <summary>
+        /// 字符串空白（null / 空串 / 纯空白）。
+        /// </summary>
+        public SQLClip whereIsBlank(Expression<Func<string>> fieldSelector)
+        {
+            var field = provider.PatchOutField(fieldSelector);
+            if (!string.IsNullOrWhiteSpace(field))
+            {
+                Context.Builder.whereIsBlank(field);
+            }
+            return this;
+        }
+
+        /// <summary>
+        /// 字符串非空白（还有非空白内容）。
+        /// </summary>
+        public SQLClip whereIsNotBlank(Expression<Func<string>> fieldSelector)
+        {
+            var field = provider.PatchOutField(fieldSelector);
+            if (!string.IsNullOrWhiteSpace(field))
+            {
+                Context.Builder.whereIsNotBlank(field);
+            }
+            return this;
+        }
+
+        /// <summary>
         /// 支持操作符定义的where语句。
         /// </summary>
         /// <typeparam name="R"></typeparam>

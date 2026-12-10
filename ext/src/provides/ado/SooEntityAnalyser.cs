@@ -38,7 +38,7 @@ namespace mooSQL.data.Mapping
                     var hasExplicitName = !string.IsNullOrWhiteSpace(attr.Name);
                     entityColumn.DbColumnName = hasExplicitName
                         ? attr.Name.Trim()
-                        : ResolveColumnName(propertyInfo.Name);
+                        : ResolveImplicitColumnName(propertyInfo.Name, entityInfo);
                     entityColumn.ColumnDescription = attr.Caption;
                     entityColumn.IsIgnore = attr.SkipOnEntityFetch && attr.SkipOnInsert && attr.SkipOnUpdate;
                     if (attr.IsColumn == false)
@@ -245,6 +245,7 @@ namespace mooSQL.data.Mapping
                 info.Type = entity;
                 info.EntityName = entity.Name;
             }
+            info.NameStyleConvert = ResolveNameStyle(attr);
             var hasExplicitTable = !string.IsNullOrWhiteSpace(attr.Name);
             if (hasExplicitTable)
             {
@@ -252,7 +253,7 @@ namespace mooSQL.data.Mapping
             }
             else
             {
-                info.DbTableName = ResolveTableName(entity.Name);
+                info.DbTableName = ResolveImplicitTableName(entity.Name, info);
             }
 
             if (attr.Schema != null)

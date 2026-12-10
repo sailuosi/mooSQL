@@ -173,6 +173,9 @@ builder
 - 每个 `IEntityAnalyser` 有 `Name`；**同名则替换、异名追加**（Builder 队列与 `entityAnalyseFactory.register` 一致）。
 - ext `DBClientBuilder` 默认注册 `SooEntityAnalyser`（`Name = SooDefault`）。业务可继承该类并 `override ResolveTableName` / `ResolveColumnName`，再 `useDefaultEntityAnalyser(new AppEntityAnalyser())` 替换。
 - `useTableNameConvert` / `useColumnNameConvert` 仅作用于**特性未写 Name** 的隐式表/列名；显式 `[SooColumn("x")]` 不转换。与连接级 `NameCase`/`NameQuote`（大小写折叠与引号）正交。
+- **表级命名风格**（优先于上述全局钩子）：`[SooTable(Fmt = EntityNameFmt.SnakeCase)]` / `FmtKey = "..."` 作用于本实体的隐式表名与隐式列名；显式 `Name` 仍不转换。`FmtKey` 优先于 `Fmt`；自定义 key 经 `client.RegisterNameFmt(key, convert)` 或 `EntityNameConvert.Register` 注册。内置 key：`PascalCase` / `CamelCase` / `SnakeCase`（及别名 `snake` / `snake_case`）。与 `NameCase`/`NameQuote` 正交。
+- **AOT 物化器边界**：Source Generator 当前只读列上显式 `SooColumn.Name`，**不读**表 `Fmt`/`FmtKey`；反射解析与生成物化器列名可能不一致时，请显式写列名或改用运行时物化。
+
 ### useEntityTranslate
 
 ````c#

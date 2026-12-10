@@ -47,6 +47,10 @@ namespace mooSQL.Pure.Tests
                 .whereNotEqual("a", 5)
                 .whereIsNull("a")
                 .whereIsNotNull("a")
+                .whereIsEmpty("a")
+                .whereIsNotEmpty("a")
+                .whereIsBlank("a")
+                .whereIsNotBlank("a")
                 .whereNotExist("select 1 from x")
                 .whereIf(true, "flag")
                 .whereIf(false, "skip");

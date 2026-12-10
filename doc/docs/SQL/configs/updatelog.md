@@ -6,6 +6,13 @@ outline: deep
 
 ## 【第3代】 .net6/8/10/11 全面支持版
 
+### 2026-12-08 更新
+- 增强功能——表特性 `Fmt` / `FmtKey` 命名转换
+    - `[SooTable(Fmt = EntityNameFmt.SnakeCase|PascalCase|CamelCase)]`：仅对未写 Name 的表名与列名生效；显式 Name 不转换
+    - `FmtKey` + `MooClient.RegisterNameFmt` / `EntityNameConvert.Register`：自定义转换器；`FmtKey` 优先于 `Fmt`
+    - 表级风格优先于 Client 全局 `useTableNameConvert` / `useColumnNameConvert`；与连接级 `NameCase`/`NameQuote` 正交
+    - 说明：AOT Source Generator 暂不读表 Fmt（见 dbclientbuilder 文档）
+
 ### 2026-11-19 更新
 - 框架——新增 **net11.0** TFM
     - `mooSQL.Pure` / `mooSQL.Ext`（及 Core 变体）、DuckDB / Aurora / EDB / CockroachDB / Turso Provider、`mooSQL.Tests` 已纳入 `net11.0`

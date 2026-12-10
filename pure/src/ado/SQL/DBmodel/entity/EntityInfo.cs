@@ -35,6 +35,11 @@ namespace mooSQL.data
         /// </summary>
         public string DbTableName { get { return _DbTableName == null ? EntityName : _DbTableName;  } set { _DbTableName = value; } }
         /// <summary>
+        /// 表级隐式命名转换（来自 <see cref="SooTableAttribute.Fmt"/> / <see cref="SooTableAttribute.FmtKey"/>）。
+        /// 非空时优先于 Analyser 全局 Table/ColumnNameConvert。
+        /// </summary>
+        public Func<string, string> NameStyleConvert { get; set; }
+        /// <summary>
         /// 中文名
         /// </summary>
         public string TableDescription { get; set; }

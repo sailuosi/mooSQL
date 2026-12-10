@@ -83,6 +83,24 @@ namespace mooSQL.data
         public override string isNullOrWhiteSpace(string expr)
             => $"({expr} IS NULL OR LTRIM({expr}, ' \t\n\r\f\u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u205f\u3000') IS NULL)";
 /// <summary>
+/// Builds an is-null-or-empty expression (Oracle empty string ≡ NULL).
+/// </summary>
+
+        public override string isNullOrEmpty(string expr)
+            => $"{expr} IS NULL";
+/// <summary>
+/// Builds a not-null-or-empty expression (Oracle empty string ≡ NULL).
+/// </summary>
+
+        public override string isNotNullOrEmpty(string expr)
+            => $"{expr} IS NOT NULL";
+/// <summary>
+/// Builds a not-null-or-whitespace expression.
+/// </summary>
+
+        public override string isNotNullOrWhiteSpace(string expr)
+            => $"(LTRIM({expr}, ' \t\n\r\f\u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u205f\u3000') IS NOT NULL)";
+/// <summary>
 /// Builds a date-difference expression in Week.
 /// </summary>
  

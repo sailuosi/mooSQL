@@ -257,5 +257,17 @@ namespace mooSQL.data
         /// <summary>string.IsNullOrWhiteSpace 谓词（{0}=expr）；方言可 override 为 TRIM/LTRIM/RLIKE 等。</summary>
         public virtual string isNullOrWhiteSpace(string expr)
             => $"({expr} IS NULL OR TRIM({expr}) = '')";
+
+        /// <summary>string.IsNullOrEmpty 谓词（{0}=expr）；Oracle/DM 等空串≡NULL 的方言应 override。</summary>
+        public virtual string isNullOrEmpty(string expr)
+            => $"({expr} IS NULL OR {expr} = '')";
+
+        /// <summary>!string.IsNullOrEmpty 谓词（{0}=expr）。</summary>
+        public virtual string isNotNullOrEmpty(string expr)
+            => $"({expr} IS NOT NULL AND {expr} <> '')";
+
+        /// <summary>!string.IsNullOrWhiteSpace 谓词（{0}=expr）；默认对 <see cref="isNullOrWhiteSpace"/> 取反。</summary>
+        public virtual string isNotNullOrWhiteSpace(string expr)
+            => $"(NOT {isNullOrWhiteSpace(expr)})";
     }
 }

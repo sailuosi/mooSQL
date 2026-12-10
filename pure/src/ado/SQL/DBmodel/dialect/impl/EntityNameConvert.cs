@@ -1,13 +1,94 @@
 using System;
+using System.Collections.Concurrent;
 using System.Text;
+using mooSQL.data;
 
 namespace mooSQL.data.Mapping
 {
     /// <summary>
-    /// 实体表名/列名风格转换（Pascal / camel / snake）。
+    /// 实体表名/列名风格转换（Pascal / camel / snake）与 FmtKey 注册表。
     /// </summary>
     public static class EntityNameConvert
     {
+        static readonly ConcurrentDictionary<string, Func<string, string>> _fmtKeys =
+            new ConcurrentDictionary<string, Func<string, string>>(StringComparer.OrdinalIgnoreCase);
+
+        static EntityNameConvert()
+        {
+            _fmtKeys["PascalCase"] = ToPascalCase;
+            _fmtKeys["CamelCase"] = ToCamelCase;
+            _fmtKeys["SnakeCase"] = ToSnakeCase;
+            _fmtKeys["snake"] = ToSnakeCase;
+            _fmtKeys["snake_case"] = ToSnakeCase;
+        }
+
+        /// <summary>
+        /// 注册或覆盖 FmtKey 转换器（进程级；转换应为无状态纯函数）。
+        /// </summary>
+        public static void Register(string key, Func<string, string> convert)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+                throw new ArgumentException("key is required.", nameof(key));
+            if (convert == null)
+                throw new ArgumentNullException(nameof(convert));
+            _fmtKeys[key.Trim()] = convert;
+        }
+
+        /// <summary>
+        /// 按枚举解析内置转换；<see cref="EntityNameFmt.None"/> 返回 null。
+        /// </summary>
+        public static Func<string, string> Resolve(EntityNameFmt fmt)
+        {
+            switch (fmt)
+            {
+                case EntityNameFmt.PascalCase:
+                    return ToPascalCase;
+                case EntityNameFmt.CamelCase:
+                    return ToCamelCase;
+                case EntityNameFmt.SnakeCase:
+                    return ToSnakeCase;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// 按 FmtKey 查找转换器；未注册返回 false。
+        /// </summary>
+        public static bool TryResolve(string fmtKey, out Func<string, string> convert)
+        {
+            convert = null;
+            if (string.IsNullOrWhiteSpace(fmtKey))
+                return false;
+            return _fmtKeys.TryGetValue(fmtKey.Trim(), out convert);
+        }
+
+        /// <summary>
+        /// 按 FmtKey 解析转换器；未注册抛错。
+        /// </summary>
+        public static Func<string, string> Resolve(string fmtKey)
+        {
+            if (string.IsNullOrWhiteSpace(fmtKey))
+                throw new ArgumentException("fmtKey is required.", nameof(fmtKey));
+            var key = fmtKey.Trim();
+            if (_fmtKeys.TryGetValue(key, out var convert))
+                return convert;
+            throw new InvalidOperationException(
+                "Name format '" + key + "' is not registered. Call RegisterNameFmt(\"" + key + "\", ...) or EntityNameConvert.Register.");
+        }
+
+        /// <summary>
+        /// 从表特性解析命名风格：FmtKey 优先于 Fmt；均未启用返回 null。
+        /// </summary>
+        public static Func<string, string> ResolveFromTable(SooTableAttribute attr)
+        {
+            if (attr == null)
+                return null;
+            if (!string.IsNullOrWhiteSpace(attr.FmtKey))
+                return Resolve(attr.FmtKey);
+            return Resolve(attr.Fmt);
+        }
+
         /// <summary>
         /// 转为下划线小写：CreatedAt / createdAt → created_at。
         /// </summary>

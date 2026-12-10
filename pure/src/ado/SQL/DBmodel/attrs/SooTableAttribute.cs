@@ -35,10 +35,22 @@ namespace mooSQL.data
 		/// 别名，用于查询时指定别名
 		/// </summary>
         public string Alias { get; set; }
-        /// <summary>
-        /// 数据库表名，空缺时使用类名
-        /// </summary>
+		/// <summary>
+		/// 数据库表名，空缺时使用类名
+		/// </summary>
         public string? Name                     { get; set; }
+
+		/// <summary>
+		/// 隐式表名/列名风格（未写 <see cref="Name"/> / 列未写 Name 时）。
+		/// 与 <see cref="FmtKey"/> 同时存在时 <b>FmtKey 优先</b>。
+		/// </summary>
+		public EntityNameFmt Fmt { get; set; }
+
+		/// <summary>
+		/// 自定义命名转换注册 key（见 <c>MooClient.RegisterNameFmt</c> / <c>EntityNameConvert.Register</c>）。
+		/// 优先于 <see cref="Fmt"/>；未注册则抛错。
+		/// </summary>
+		public string FmtKey { get; set; }
 
 		/// <summary>
 		/// 可选架构

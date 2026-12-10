@@ -489,6 +489,12 @@ SQLBuilder 采用贴近 SQL 的语法构建方式，方法声明为反 C# 约定
 **`whereIsNotNull(string key)`**
 - 添加一个 where is not null
 
+**`whereIsEmpty(string key)`** / **`whereIsNotEmpty(string key)`**
+- 字符串 null 或 `''` / 非 null 且非 `''`（方言 `isNullOrEmpty` / `isNotNullOrEmpty`）
+
+**`whereIsBlank(string key)`** / **`whereIsNotBlank(string key)`**
+- 字符串空白（含纯空白）/ 还有非空白内容（方言 `isNullOrWhiteSpace` / `isNotNullOrWhiteSpace`）
+
 **`whereIsOrNull(string key, Object val)`**
 - 等于某个值或者空的条件
 

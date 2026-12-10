@@ -168,6 +168,70 @@ namespace mooSQL.data
             return where(key + " IS NOT NULL");
         }
 
+        #endregion
+
+        #region 字符串空值
+
+        /// <summary>
+        /// 字符串为空（null 或 ''）；委托方言 <c>isNullOrEmpty</c>。
+        /// </summary>
+        /// <param name="key">字段名。</param>
+        public virtual SQLBuilder whereIsEmpty(string key)
+        {
+            var exp = Dialect?.expression;
+            if (exp != null)
+            {
+                return where(exp.isNullOrEmpty(key));
+            }
+            return where("(" + key + " IS NULL OR " + key + " = '')");
+        }
+
+        /// <summary>
+        /// 字符串非空（非 null 且非 ''）；委托方言 <c>isNotNullOrEmpty</c>。
+        /// </summary>
+        /// <param name="key">字段名。</param>
+        public virtual SQLBuilder whereIsNotEmpty(string key)
+        {
+            var exp = Dialect?.expression;
+            if (exp != null)
+            {
+                return where(exp.isNotNullOrEmpty(key));
+            }
+            return where("(" + key + " IS NOT NULL AND " + key + " <> '')");
+        }
+
+        /// <summary>
+        /// 字符串空白（null / 空串 / 纯空白）；委托方言 <c>isNullOrWhiteSpace</c>。
+        /// </summary>
+        /// <param name="key">字段名。</param>
+        public virtual SQLBuilder whereIsBlank(string key)
+        {
+            var exp = Dialect?.expression;
+            if (exp != null)
+            {
+                return where(exp.isNullOrWhiteSpace(key));
+            }
+            return where("(" + key + " IS NULL OR TRIM(" + key + ") = '')");
+        }
+
+        /// <summary>
+        /// 字符串非空白（还有非空白内容）；委托方言 <c>isNotNullOrWhiteSpace</c>。
+        /// </summary>
+        /// <param name="key">字段名。</param>
+        public virtual SQLBuilder whereIsNotBlank(string key)
+        {
+            var exp = Dialect?.expression;
+            if (exp != null)
+            {
+                return where(exp.isNotNullOrWhiteSpace(key));
+            }
+            return where("(NOT (" + key + " IS NULL OR TRIM(" + key + ") = ''))");
+        }
+
+        #endregion
+
+        #region Exist / whereIf
+
         /// <summary>
         /// where not exists 固定 SQL。
         /// </summary>

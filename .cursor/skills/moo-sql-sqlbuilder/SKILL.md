@@ -252,6 +252,10 @@ SQLBuilder 采用贴近 SQL 的语法构建，方法小写开头。本体负责 
 |------|------|
 | `whereIsNull(string key)` | is null |
 | `whereIsNotNull(string key)` | is not null |
+| `whereIsEmpty(string key)` | null 或 `''`（方言 `isNullOrEmpty`） |
+| `whereIsNotEmpty(string key)` | 非 null 且非 `''`（方言 `isNotNullOrEmpty`） |
+| `whereIsBlank(string key)` | null / 空串 / 纯空白（方言 `isNullOrWhiteSpace`） |
+| `whereIsNotBlank(string key)` | 还有非空白内容（方言 `isNotNullOrWhiteSpace`） |
 | `whereLike(string key, object val)` | 左右全模糊 like '%val%' |
 | `whereLikeLeft(string key, object val)` | 左模糊 like 'val%' |
 | `whereLikes(IEnumerable<string> keys, string val)` | 多字段 or 模糊 |

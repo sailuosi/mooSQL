@@ -1,4 +1,5 @@
 using System;
+using mooSQL.data;
 
 namespace mooSQL.data.Mapping
 {
@@ -53,6 +54,38 @@ namespace mooSQL.data.Mapping
             if (!string.IsNullOrWhiteSpace(name))
                 return name.Trim();
             return analyser.GetType().FullName ?? analyser.GetType().Name;
+        }
+
+        /// <summary>
+        /// 从表特性解析 <see cref="EntityInfo.NameStyleConvert"/>（FmtKey 优先于 Fmt）。
+        /// </summary>
+        protected static Func<string, string> ResolveNameStyle(SooTableAttribute attr)
+        {
+            return EntityNameConvert.ResolveFromTable(attr);
+        }
+
+        /// <summary>
+        /// 隐式表名：表级 <see cref="EntityInfo.NameStyleConvert"/> 优先，否则走虚方法 <see cref="ResolveTableName(string)"/>。
+        /// </summary>
+        protected string ResolveImplicitTableName(string rawName, EntityInfo info)
+        {
+            if (string.IsNullOrEmpty(rawName))
+                return rawName;
+            if (info?.NameStyleConvert != null)
+                return info.NameStyleConvert(rawName);
+            return ResolveTableName(rawName);
+        }
+
+        /// <summary>
+        /// 隐式列名：表级 <see cref="EntityInfo.NameStyleConvert"/> 优先，否则走虚方法 <see cref="ResolveColumnName(string)"/>。
+        /// </summary>
+        protected string ResolveImplicitColumnName(string rawName, EntityInfo info)
+        {
+            if (string.IsNullOrEmpty(rawName))
+                return rawName;
+            if (info?.NameStyleConvert != null)
+                return info.NameStyleConvert(rawName);
+            return ResolveColumnName(rawName);
         }
 
         /// <summary>

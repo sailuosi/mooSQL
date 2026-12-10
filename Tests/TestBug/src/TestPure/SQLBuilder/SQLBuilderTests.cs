@@ -177,6 +177,30 @@ namespace mooSQL.Pure.Tests
         }
 
         [Fact]
+        public void WhereIsNotEmpty_ExactSql()
+        {
+            AssertExactSql(
+                _builder.from("users")
+                    .select("id")
+                    .select("name")
+                    .whereIsNotEmpty("email")
+                    .toSelect(),
+                "SELECT id,name FROM users WHERE (email IS NOT NULL AND email <> '') ");
+        }
+
+        [Fact]
+        public void WhereIsBlank_ExactSql()
+        {
+            AssertExactSql(
+                _builder.from("users")
+                    .select("id")
+                    .select("name")
+                    .whereIsBlank("email")
+                    .toSelect(),
+                "SELECT id,name FROM users WHERE (email IS NULL OR TRIM(email) = '') ");
+        }
+
+        [Fact]
         public void MultipleWhereConditions_ExactSql()
         {
             AssertExactSql(

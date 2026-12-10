@@ -1145,6 +1145,42 @@ public class DbFuncTranslationMatrixTests : IClassFixture<LinqSqliteTestFixture>
         Assert.Contains(expectedFragment, format!, System.StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(typeof(MSSQLDialect), "N''")]
+    [InlineData(typeof(OracleDialect), "IS NULL")]
+    [InlineData(typeof(DMDialect), "IS NULL")]
+    [InlineData(typeof(SQLiteDialect), " = ''")]
+    public void Matrix_IsNullOrEmpty_ExpressFormat(System.Type dialectType, string expectedFragment)
+    {
+        var dialect = (Dialect)System.Activator.CreateInstance(dialectType)!;
+        var format = dialect.expression.isNullOrEmpty("{0}");
+        Assert.Contains(expectedFragment, format!, System.StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(typeof(MSSQLDialect), "N''")]
+    [InlineData(typeof(OracleDialect), "IS NOT NULL")]
+    [InlineData(typeof(DMDialect), "IS NOT NULL")]
+    [InlineData(typeof(SQLiteDialect), "<> ''")]
+    public void Matrix_IsNotNullOrEmpty_ExpressFormat(System.Type dialectType, string expectedFragment)
+    {
+        var dialect = (Dialect)System.Activator.CreateInstance(dialectType)!;
+        var format = dialect.expression.isNotNullOrEmpty("{0}");
+        Assert.Contains(expectedFragment, format!, System.StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(typeof(MSSQLDialect), "NOT")]
+    [InlineData(typeof(OracleDialect), "IS NOT NULL")]
+    [InlineData(typeof(DMDialect), "IS NOT NULL")]
+    [InlineData(typeof(SQLiteDialect), "NOT")]
+    public void Matrix_IsNotNullOrWhiteSpace_ExpressFormat(System.Type dialectType, string expectedFragment)
+    {
+        var dialect = (Dialect)System.Activator.CreateInstance(dialectType)!;
+        var format = dialect.expression.isNotNullOrWhiteSpace("{0}");
+        Assert.Contains(expectedFragment, format!, System.StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void Matrix_IsNullOrWhiteSpace_RegisteredInRegistry()
     {

@@ -69,6 +69,18 @@ namespace mooSQL.data
         public override string isNullOrWhiteSpace(string expr)
             => $"({expr} IS NULL OR TRIM({expr}) = N'')";
 /// <summary>
+/// Builds an is-null-or-empty expression (N'' literal).
+/// </summary>
+
+        public override string isNullOrEmpty(string expr)
+            => $"({expr} IS NULL OR {expr} = N'')";
+/// <summary>
+/// Builds a not-null-or-empty expression (N'' literal).
+/// </summary>
+
+        public override string isNotNullOrEmpty(string expr)
+            => $"({expr} IS NOT NULL AND {expr} <> N'')";
+/// <summary>
 /// Builds a date-difference expression in Hour.
 /// </summary>
  
