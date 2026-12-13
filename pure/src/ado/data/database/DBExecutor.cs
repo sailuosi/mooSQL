@@ -218,7 +218,7 @@ namespace mooSQL.data
             catch (Exception e)
             {
                 if (autoRollback) { 
-                    Context.session.RollbackTransaction();
+                    session.RollbackTransaction();
                 }
                 throw new Exception("事务提交失败", e);
             }
