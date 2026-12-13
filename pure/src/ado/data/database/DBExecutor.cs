@@ -130,16 +130,17 @@ namespace mooSQL.data
             try
             {
                 //创建请求上下文
-                ExeContext context = prepare(new SQLCmd());
+                prepare(new SQLCmd());
                 try
                 {
-                    context.session.Open(context);
-                    return onrun(context);
+                    Context.session.Open(Context);
+                    return onrun(Context);
                 }
                 finally
                 {
-                    context.session.Dispose();
-                    Context = null!;
+                    Context.session.Dispose();
+                    Context.session = null;
+                    Context = null;
                 }
             }
             finally
