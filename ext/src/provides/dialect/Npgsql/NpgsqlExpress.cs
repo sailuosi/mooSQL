@@ -58,6 +58,57 @@ namespace mooSQL.data
         public override bool StrictParameterTypes => true;
 
         /// <summary>
+        /// 列有效物理类型：基类之后，
+        /// 若仍为 Undefined，按列 CLR 类型给出 PG 绑定缺省（与已注册转换器对齐）。
+        /// 等保持 Undefined。
+        /// </summary>
+        public override DataFam GetEffectiveDataFam(EntityColumn col)
+        {
+            var fam = base.GetEffectiveDataFam(col);
+            if (fam != DataFam.Undefined)
+                return fam;
+
+            var under = col?.UnderType;
+            if (under == null && col?.PropertyInfo != null)
+                under = col.PropertyInfo.PropertyType.UnwrapNullable();
+
+            return InferDefaultDataFamFromClr(under);
+        }
+
+        /// <summary>
+        /// PG：未标注 DataFam 时由 CLR 类型推断绑定缺省。
+        /// </summary>
+        protected static DataFam InferDefaultDataFamFromClr(Type clrType)
+        {
+            if (clrType == null)
+                return DataFam.Undefined;
+
+            var t = clrType.UnwrapNullable();
+
+            if (t == typeof(Guid)) return DataFam.Guid;
+            if (t == typeof(bool)) return DataFam.Boolean;
+            if (t == typeof(byte)) return DataFam.Byte;
+            if (t == typeof(short)) return DataFam.Int16;
+            if (t == typeof(int)) return DataFam.Int32;
+            if (t == typeof(Int64)) return DataFam.Long;
+            if (t == typeof(long)) return DataFam.Long;
+            if (t == typeof(float)) return DataFam.Single;
+            if (t == typeof(double)) return DataFam.Double;
+            if (t == typeof(decimal)) return DataFam.Decimal;
+            if (t == typeof(DateTime)) return DataFam.DateTime2;
+            if (t == typeof(DateTimeOffset)) return DataFam.DateTimeOffset;
+            if (t == typeof(TimeSpan)) return DataFam.Time;
+#if NET6_0_OR_GREATER
+            if (t == typeof(DateOnly)) return DataFam.Date;
+#endif
+            var enumFam = EnumColumnMapping.TryMapClrTypeToDataFam(t);
+            if (enumFam != DataFam.Undefined)
+                return enumFam;
+
+            return DataFam.Undefined;
+        }
+
+        /// <summary>
         /// PG 严格：物理类型转换失败时返回 false（不抛），由 Clip/仓储决定 1=2 / throw。
         /// </summary>
         public override bool TryConvertColumnValue(
