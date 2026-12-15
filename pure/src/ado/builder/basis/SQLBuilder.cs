@@ -1539,7 +1539,8 @@ namespace mooSQL.data
         public abstract void rollback();
 
         /// <summary>
-        /// 注册关联事务。若 link 自身仍 withTxn 了其它参与方，begin/commit/rollback 将级联扇出
+        /// 注册关联事务。若本 kit 已开启事务，将立即对 link 被动 begin。
+        /// 若 link 自身仍 withTxn 了其它参与方，begin/commit/rollback 将级联扇出
         /// （锁更久、失败面更大、无深度硬上限；失败不推翻本 kit 已成功主结果）。
         /// </summary>
         public abstract SQLBuilder withTxn(ILinkTransaction link);

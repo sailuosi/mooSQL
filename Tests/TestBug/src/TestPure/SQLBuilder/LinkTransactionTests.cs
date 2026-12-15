@@ -47,7 +47,33 @@ namespace mooSQL.Pure.Tests
         }
 
         [Fact]
-        public void WithTxn_while_in_transaction_throws()
+        public void WithTxn_after_main_begin_immediately_opens_slave()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.beginTransaction();
+            s.Executor.Should().BeNull("注册前从方尚未开启");
+
+            m.withTxn(s);
+            s.Executor.Should().NotBeNull("主已开启时 withTxn 应立即被动 begin");
+
+            m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+            CountViaKit(s).Should().Be(1);
+            CountViaNewConn(_slavePath).Should().Be(0, "立即 begin 后的写入仍在从事务内");
+
+            m.commit();
+            CountViaNewConn(_slavePath).Should().Be(1, "主 commit 仍带动迟到注册的从 commit");
+            s.Executor.Should().BeNull();
+        }
+
+        [Fact]
+        public void UnWithTxn_while_in_transaction_still_throws()
         {
             var master = CreateSqlite(_masterPath);
             var slave = CreateSqlite(_slavePath);
@@ -55,8 +81,9 @@ namespace mooSQL.Pure.Tests
             EnsureProbe(slave);
             var m = TestDatabaseHelper.UseSQL(master);
             var s = TestDatabaseHelper.UseSQL(slave);
+            m.withTxn(s);
             m.beginTransaction();
-            Action act = () => m.withTxn(s);
+            Action act = () => m.unWithTxn(s);
             act.Should().Throw<InvalidOperationException>().WithMessage("*已在事务中*");
             m.rollback();
         }

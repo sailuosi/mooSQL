@@ -41,8 +41,6 @@ namespace mooSQL.data
                 throw new ArgumentNullException(nameof(link));
             if (ReferenceEquals(link, this))
                 throw new InvalidOperationException("禁止将自身注册为关联事务。");
-            if (Executor != null)
-                throw new InvalidOperationException("已在事务中，禁止 withTxn；请先完成 begin 前的注册变更。");
 
             var list = EnsureLinkTxns();
             var id = link.ParticipantId;
@@ -60,12 +58,18 @@ namespace mooSQL.data
                     log.LogWarning("ILinkTransaction Optimistic 尚未实施，按 Pessimistic 执行。ParticipantId=" + id);
             }
 
-            list.Add(new LinkTxnRegistration
+            var reg = new LinkTxnRegistration
             {
                 Link = link,
                 Mode = mode,
                 OnFailKeepUp = onFailKeepUp
-            });
+            };
+            list.Add(reg);
+
+            // 主已开启：立即被动 begin（G7）；隔离级别沿用主 Executor
+            if (Executor != null)
+                linkTxn_BeginOne(reg, Executor.IsolationLevel);
+
             return this;
         }
 
@@ -106,25 +110,28 @@ namespace mooSQL.data
             if (_linkTxns == null || _linkTxns.Count == 0)
                 return;
             for (var i = 0; i < _linkTxns.Count; i++)
-            {
-                var reg = _linkTxns[i];
-                if (reg?.Link == null) continue;
-                try
-                {
-                    // G6：从方已开启则略过
-                    var asKit = reg.Link as SQLBuilder;
-                    if (asKit != null && asKit.Executor != null)
-                        continue;
+                linkTxn_BeginOne(_linkTxns[i], isolationLevel);
+        }
 
-                    if (isolationLevel.HasValue)
-                        reg.Link.beginTransaction(isolationLevel.Value);
-                    else
-                        reg.Link.beginTransaction();
-                }
-                catch (Exception ex)
-                {
-                    linkTxn_NotifyFailKeepUp(reg, TxnParticipantPhase.BeginTransaction, mainSucceeded: true, ex);
-                }
+        /// <summary>对单个登记项被动 begin；已开启则略过（G6）；异常吞并通知。</summary>
+        private void linkTxn_BeginOne(LinkTxnRegistration reg, IsolationLevel? isolationLevel)
+        {
+            if (reg?.Link == null)
+                return;
+            try
+            {
+                var asKit = reg.Link as SQLBuilder;
+                if (asKit != null && asKit.Executor != null)
+                    return;
+
+                if (isolationLevel.HasValue)
+                    reg.Link.beginTransaction(isolationLevel.Value);
+                else
+                    reg.Link.beginTransaction();
+            }
+            catch (Exception ex)
+            {
+                linkTxn_NotifyFailKeepUp(reg, TxnParticipantPhase.BeginTransaction, mainSucceeded: true, ex);
             }
         }
 
