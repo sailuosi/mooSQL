@@ -376,7 +376,7 @@ namespace mooSQL.data
         /// </summary>
         /// <returns></returns>
         public override SQLBuilder beginTransaction() {
-            if (Executor != null)
+            if (InTransaction)
                 return this;
             try
             {
@@ -402,7 +402,7 @@ namespace mooSQL.data
         /// <returns></returns>
         public override SQLBuilder beginTransaction(IsolationLevel lv)
         {
-            if (Executor != null)
+            if (InTransaction)
                 return this;
             try
             {
@@ -446,7 +446,7 @@ namespace mooSQL.data
         /// <param name="autoRollBack"></param>
         /// <exception cref="Exception"></exception>
         public override void commit(bool autoRollBack = true) {
-            if (this.Executor == null) { 
+            if (!InTransaction) { 
                 throw new Exception("事务未开启");
             }
             try
@@ -466,7 +466,7 @@ namespace mooSQL.data
         /// <inheritdoc />
         public override void rollback()
         {
-            if (this.Executor == null)
+            if (!InTransaction)
             {
                 throw new Exception("事务未开启");
             }

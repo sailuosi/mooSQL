@@ -67,7 +67,7 @@ namespace mooSQL.data
             list.Add(reg);
 
             // 主已开启：立即被动 begin（G7）；隔离级别沿用主 Executor
-            if (Executor != null)
+            if (InTransaction)
                 linkTxn_BeginOne(reg, Executor.IsolationLevel);
 
             return this;
@@ -76,7 +76,7 @@ namespace mooSQL.data
         /// <inheritdoc />
         public override SQLBuilder unWithTxn(string participantId)
         {
-            if (Executor != null)
+            if (InTransaction)
                 throw new InvalidOperationException("已在事务中，禁止 unWithTxn；请先完成 begin 前的注册变更。");
             if (_linkTxns == null || string.IsNullOrEmpty(participantId))
                 return this;
@@ -92,7 +92,7 @@ namespace mooSQL.data
         /// <inheritdoc />
         public override SQLBuilder unWithTxn(ILinkTransaction link)
         {
-            if (Executor != null)
+            if (InTransaction)
                 throw new InvalidOperationException("已在事务中，禁止 unWithTxn；请先完成 begin 前的注册变更。");
             if (_linkTxns == null || link == null)
                 return this;
