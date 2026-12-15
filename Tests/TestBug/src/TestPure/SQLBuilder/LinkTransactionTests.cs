@@ -26,6 +26,10 @@ namespace mooSQL.Pure.Tests
         {
             TryDelete(_masterPath);
             TryDelete(_slavePath);
+            TryDelete(_masterPath + "-wal");
+            TryDelete(_masterPath + "-shm");
+            TryDelete(_slavePath + "-wal");
+            TryDelete(_slavePath + "-shm");
         }
 
         [Fact]
@@ -58,25 +62,62 @@ namespace mooSQL.Pure.Tests
         }
 
         [Fact]
-        public void Pessimistic_dual_kit_commit_writes_both()
+        public void Pessimistic_dual_kit_commit_slave_txn_begin_and_visibility()
         {
             var master = CreateSqlite(_masterPath);
             var slave = CreateSqlite(_slavePath);
             EnsureProbe(master);
             EnsureProbe(slave);
-            AttachLog(master);
 
             var m = TestDatabaseHelper.UseSQL(master);
             var s = TestDatabaseHelper.UseSQL(slave);
             m.withTxn(s);
             m.beginTransaction();
+
+            m.Executor.Should().NotBeNull("主事务应开启");
+            s.Executor.Should().NotBeNull("从方应由 withTxn 被动 begin");
+
             m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
             s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+
+            // 经持有 Executor 的 kit 可见未提交写入；独立连接不可见 → 证明落在本地事务内而非自动提交
+            CountViaKit(m).Should().Be(1, "主 kit 应读到自身未提交写入");
+            CountViaKit(s).Should().Be(1, "从 kit 应读到自身未提交写入");
+            CountViaNewConn(_masterPath).Should().Be(0, "主库 commit 前对外不可见");
+            CountViaNewConn(_slavePath).Should().Be(0, "从库 commit 前对外不可见");
+
             m.commit();
 
-            Count(master).Should().Be(1);
-            Count(slave).Should().Be(1);
+            CountViaNewConn(_masterPath).Should().Be(1, "主 commit 后主库可见");
+            CountViaNewConn(_slavePath).Should().Be(1, "主 commit 带动从 commit 后从库可见");
             s.Executor.Should().BeNull("从方 commit 后应清空 Executor");
+            m.Executor.Should().BeNull();
+        }
+
+        [Fact]
+        public void Master_rollback_discards_slave_uncommitted_writes()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.withTxn(s);
+            m.beginTransaction();
+            s.Executor.Should().NotBeNull();
+
+            m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+            CountViaNewConn(_slavePath).Should().Be(0);
+
+            m.rollback();
+
+            CountViaNewConn(_masterPath).Should().Be(0, "主 rollback 后主库无行");
+            CountViaNewConn(_slavePath).Should().Be(0, "主 rollback 应带动从 rollback，从库无行");
+            s.Executor.Should().BeNull();
+            m.Executor.Should().BeNull();
         }
 
         [Fact]
@@ -123,9 +164,12 @@ namespace mooSQL.Pure.Tests
 
         private static DBInstance CreateSqlite(string path)
         {
-            return TestDatabaseHelper.CreateTestDBInstance(
+            var db = TestDatabaseHelper.CreateTestDBInstance(
                 DataBaseType.SQLite,
                 "Data Source=" + path + ";Mode=ReadWriteCreate");
+            // WAL：写事务未提交时，其它连接仍可读已提交快照，便于跨连接可见性断言
+            db.ExeNonQuery(new SQLCmd("PRAGMA journal_mode=WAL;"));
+            return db;
         }
 
         private static void EnsureProbe(DBInstance db)
@@ -138,6 +182,20 @@ namespace mooSQL.Pure.Tests
         {
             var dt = db.ExeQuery(new SQLCmd("SELECT COUNT(1) AS c FROM ltx_probe"));
             return Convert.ToInt32(dt.Rows[0]["c"]);
+        }
+
+        /// <summary>经 kit 当前 Executor 查询（可读未提交写入）。</summary>
+        private static int CountViaKit(SQLBuilder kit)
+        {
+            return Convert.ToInt32(
+                kit.clear().select("COUNT(1)").from("ltx_probe").queryScalar<object>());
+        }
+
+        /// <summary>独立连接读已提交快照（不共享 kit 的 Executor）。</summary>
+        private static int CountViaNewConn(string path)
+        {
+            var db = CreateSqlite(path);
+            return Count(db);
         }
 
         private static void TryDelete(string path)
@@ -162,7 +220,7 @@ namespace mooSQL.Pure.Tests
             public bool Open { get; private set; }
             public string ParticipantId { get; set; } = Guid.NewGuid().ToString();
             public TxnMountMode Mode { get; set; } = TxnMountMode.Pessimistic;
-            public Action<TxnParticipantFault>? OnFailKeepUp { get; set; }
+            public Action<TxnParticipantFault> OnFailKeepUp { get; set; } = null!;
 
             public ILinkTransaction beginTransaction()
             {
