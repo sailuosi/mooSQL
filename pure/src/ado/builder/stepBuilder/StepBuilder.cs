@@ -385,6 +385,7 @@ namespace mooSQL.data
                 this.Executor = new DBExecutor(this.DBLive);
                 Executor.RouteContext = prevCtx;
                 _pendingRouteContext = null;
+                AttachOrMergeHubOntoExecutor(Executor);
                 Executor.beginTransaction();
                 linkTxn_OnAfterMainBegin(null);
                 return this;
@@ -412,6 +413,7 @@ namespace mooSQL.data
                 Executor.RouteContext = prevCtx;
                 _pendingRouteContext = null;
                 Executor.useIsolationLevel(lv);
+                AttachOrMergeHubOntoExecutor(Executor);
                 Executor.beginTransaction();
                 linkTxn_OnAfterMainBegin(lv);
                 return this;
@@ -424,7 +426,7 @@ namespace mooSQL.data
         }
         /// <summary>
         /// 使用一个已开启的事务执行器，此后的所有操作都在同一个事务中。
-        /// 非 null：被动 begin 已登记关联事务。null：仅卸下本 kit 的 Executor 引用，关联从方无动作
+        /// 非 null：合并本 kit 关联配置到 Executor 并被动 begin。null：仅卸下本 kit 的 Executor 引用，关联从方无动作
         /// （视为继承方/外层事务已结束，勿对从方 rollback）。
         /// </summary>
         /// <param name="executor"></param>
@@ -436,8 +438,11 @@ namespace mooSQL.data
             _pendingRouteContext = null;
             this.Executor = executor;
             if (executor != null)
+            {
+                AttachOrMergeHubOntoExecutor(executor);
                 linkTxn_OnAfterMainBegin(executor.IsolationLevel);
-            // else: 故意不调 linkTxn_* — 从方无动作
+            }
+            // else: 故意不调 linkTxn_* — 从方无动作；kit Hub 配置保留
             return this;
         }
         /// <summary>

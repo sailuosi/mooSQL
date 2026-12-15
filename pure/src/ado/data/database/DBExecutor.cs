@@ -73,6 +73,12 @@ namespace mooSQL.data
         /// 事务隔离级别
         /// </summary>
         public IsolationLevel? IsolationLevel { get; set; }
+
+        /// <summary>
+        /// 会话期贴靠的关联事务配置池；Dispose 不销毁 Hub 内容（所有权在 kit）。
+        /// </summary>
+        public LinkTxnHub LinkTxnHub { get; set; }
+
         /// <summary>
         /// 构造函数
         /// </summary>

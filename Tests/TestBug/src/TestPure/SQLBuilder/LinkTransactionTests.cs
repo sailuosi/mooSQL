@@ -268,6 +268,77 @@ namespace mooSQL.Pure.Tests
             s.Executor.Should().BeNull();
         }
 
+        [Fact]
+        public void Executor_handoff_commit_fans_out()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+
+            var a = TestDatabaseHelper.UseSQL(master);
+            var b = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            a.withTxn(s);
+            a.beginTransaction();
+            a.clear().setTable("ltx_probe").set("id", 1).set("name", "a").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+
+            var exe = a.Executor;
+            a.useTransaction(null!);
+            b.useTransaction(exe!);
+            b.commit();
+
+            CountViaNewConn(_masterPath).Should().Be(1);
+            CountViaNewConn(_slavePath).Should().Be(1, "经 B 提交应扇出到已登记从方");
+            // 配置池跨 commit 保留：同一 ParticipantId 再登记应拒绝
+            Action again = () => a.withTxn(s);
+            again.Should().Throw<InvalidOperationException>().WithMessage("*ParticipantId*");
+        }
+
+        [Fact]
+        public void Merge_on_useTransaction()
+        {
+            var slave2Path = Path.Combine(Path.GetTempPath(), $"moo_ltx_s2_{Guid.NewGuid():N}.db");
+            try
+            {
+                var master = CreateSqlite(_masterPath);
+                var slave1 = CreateSqlite(_slavePath);
+                var slave2 = CreateSqlite(slave2Path);
+                EnsureProbe(master);
+                EnsureProbe(slave1);
+                EnsureProbe(slave2);
+
+                var a = TestDatabaseHelper.UseSQL(master);
+                var b = TestDatabaseHelper.UseSQL(master);
+                var s1 = TestDatabaseHelper.UseSQL(slave1);
+                var s2 = TestDatabaseHelper.UseSQL(slave2);
+                a.withTxn(s1);
+                b.withTxn(s2);
+                a.beginTransaction();
+                s1.InTransaction.Should().BeTrue();
+                s2.InTransaction.Should().BeFalse();
+
+                a.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+                s1.clear().setTable("ltx_probe").set("id", 1).set("name", "s1").doInsert();
+
+                b.useTransaction(a.Executor);
+                s2.InTransaction.Should().BeTrue("合并后应被动 begin s2");
+                s2.clear().setTable("ltx_probe").set("id", 1).set("name", "s2").doInsert();
+
+                b.commit();
+                CountViaNewConn(_masterPath).Should().Be(1);
+                CountViaNewConn(_slavePath).Should().Be(1);
+                CountViaNewConn(slave2Path).Should().Be(1);
+            }
+            finally
+            {
+                TryDelete(slave2Path);
+                TryDelete(slave2Path + "-wal");
+                TryDelete(slave2Path + "-shm");
+            }
+        }
+
         private void AttachLog(DBInstance db)
         {
             if (db.client != null)

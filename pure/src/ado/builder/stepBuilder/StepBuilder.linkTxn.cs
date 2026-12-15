@@ -1,19 +1,50 @@
 using System;
-using System.Collections.Generic;
 using System.Data;
-using System.Text;
 
 namespace mooSQL.data
 {
     public partial class StepBuilder
     {
-        private List<LinkTxnRegistration> _linkTxns;
+        /// <summary>kit 侧配置池（跨 commit 保留；仅 kit Dispose 时 Clear）。</summary>
+        private LinkTxnHub _linkTxnHub;
 
-        private List<LinkTxnRegistration> EnsureLinkTxns()
+        private IExeLog LinkTxnLog => Client?.Loggor;
+
+        /// <summary>懒创建 kit 自有 Hub。</summary>
+        private LinkTxnHub EnsureKitHub()
         {
-            if (_linkTxns == null)
-                _linkTxns = new List<LinkTxnRegistration>();
-            return _linkTxns;
+            if (_linkTxnHub == null)
+                _linkTxnHub = new LinkTxnHub();
+            return _linkTxnHub;
+        }
+
+        /// <summary>优先 Executor 上贴靠的 Hub，否则 kit 自有 Hub。</summary>
+        private LinkTxnHub ResolveHub()
+        {
+            if (Executor != null && Executor.LinkTxnHub != null)
+                return Executor.LinkTxnHub;
+            return EnsureKitHub();
+        }
+
+        /// <summary>将 kit Hub 贴靠或合并到 Executor，并使 kit 引用同一实例。</summary>
+        private void AttachOrMergeHubOntoExecutor(DBExecutor exe)
+        {
+            if (exe == null)
+                return;
+            var kitHub = EnsureKitHub();
+            if (exe.LinkTxnHub == null)
+            {
+                exe.LinkTxnHub = kitHub;
+            }
+            else if (!ReferenceEquals(exe.LinkTxnHub, kitHub))
+            {
+                exe.LinkTxnHub.MergeFrom(kitHub);
+                _linkTxnHub = exe.LinkTxnHub;
+            }
+            else
+            {
+                _linkTxnHub = exe.LinkTxnHub;
+            }
         }
 
         /// <inheritdoc />
@@ -42,33 +73,12 @@ namespace mooSQL.data
             if (ReferenceEquals(link, this))
                 throw new InvalidOperationException("禁止将自身注册为关联事务。");
 
-            var list = EnsureLinkTxns();
-            var id = link.ParticipantId;
-            for (var i = 0; i < list.Count; i++)
-            {
-                if (list[i].Link != null && string.Equals(list[i].Link.ParticipantId, id, StringComparison.Ordinal))
-                    throw new InvalidOperationException("关联事务 ParticipantId 重复: " + id);
-            }
+            var hub = ResolveHub();
+            var reg = hub.WithTxn(link, mode, onFailKeepUp, LinkTxnLog);
 
-            if (mode == TxnMountMode.Optimistic)
-            {
-                // TODO 波次 2：真正乐观分流。一期按悲观执行。
-                var log = Client?.Loggor;
-                if (log != null && log.IsEnabled(LogLv.Warning))
-                    log.LogWarning("ILinkTransaction Optimistic 尚未实施，按 Pessimistic 执行。ParticipantId=" + id);
-            }
-
-            var reg = new LinkTxnRegistration
-            {
-                Link = link,
-                Mode = mode,
-                OnFailKeepUp = onFailKeepUp
-            };
-            list.Add(reg);
-
-            // 主已开启：立即被动 begin（G7）；隔离级别沿用主 Executor
+            // 主已开启：立即被动 begin（G7）
             if (InTransaction)
-                linkTxn_BeginOne(reg, Executor.IsolationLevel);
+                hub.BeginOne(reg, Executor.IsolationLevel, LinkTxnLog);
 
             return this;
         }
@@ -78,14 +88,7 @@ namespace mooSQL.data
         {
             if (InTransaction)
                 throw new InvalidOperationException("已在事务中，禁止 unWithTxn；请先完成 begin 前的注册变更。");
-            if (_linkTxns == null || string.IsNullOrEmpty(participantId))
-                return this;
-            for (var i = _linkTxns.Count - 1; i >= 0; i--)
-            {
-                if (_linkTxns[i].Link != null &&
-                    string.Equals(_linkTxns[i].Link.ParticipantId, participantId, StringComparison.Ordinal))
-                    _linkTxns.RemoveAt(i);
-            }
+            ResolveHub().UnWithTxn(participantId);
             return this;
         }
 
@@ -94,159 +97,35 @@ namespace mooSQL.data
         {
             if (InTransaction)
                 throw new InvalidOperationException("已在事务中，禁止 unWithTxn；请先完成 begin 前的注册变更。");
-            if (_linkTxns == null || link == null)
-                return this;
-            for (var i = _linkTxns.Count - 1; i >= 0; i--)
-            {
-                if (ReferenceEquals(_linkTxns[i].Link, link))
-                    _linkTxns.RemoveAt(i);
-            }
+            ResolveHub().UnWithTxn(link);
             return this;
         }
 
-        /// <summary>主 begin 成功后：按 List 被动 begin。</summary>
+        /// <summary>主 begin 成功后被动 begin。</summary>
         private void linkTxn_OnAfterMainBegin(IsolationLevel? isolationLevel)
         {
-            if (_linkTxns == null || _linkTxns.Count == 0)
-                return;
-            for (var i = 0; i < _linkTxns.Count; i++)
-                linkTxn_BeginOne(_linkTxns[i], isolationLevel);
+            ResolveHub().OnAfterMainBegin(isolationLevel, LinkTxnLog);
         }
 
-        /// <summary>对单个登记项被动 begin；已开启则略过（G6 / InTransaction）；异常吞并通知。</summary>
-        private void linkTxn_BeginOne(LinkTxnRegistration reg, IsolationLevel? isolationLevel)
-        {
-            if (reg?.Link == null)
-                return;
-            try
-            {
-                if (reg.Link.InTransaction)
-                    return;
-
-                if (isolationLevel.HasValue)
-                    reg.Link.beginTransaction(isolationLevel.Value);
-                else
-                    reg.Link.beginTransaction();
-            }
-            catch (Exception ex)
-            {
-                linkTxn_NotifyFailKeepUp(reg, TxnParticipantPhase.BeginTransaction, mainSucceeded: true, ex);
-            }
-        }
-
-        /// <summary>一期：主 commit 成功后从 commit（悲观；含 Optimistic 登记项）。</summary>
+        /// <summary>主 commit 成功后从 commit。</summary>
         private void linkTxn_OnAfterMainCommitSuccess(bool autoRollBack)
         {
-            if (_linkTxns == null || _linkTxns.Count == 0)
-                return;
-            // TODO 波次 2: linkTxn_OnMainCommitPhaseOptimistic — 按 Mode 分流
-            for (var i = 0; i < _linkTxns.Count; i++)
-            {
-                var reg = _linkTxns[i];
-                if (reg?.Link == null) continue;
-                try
-                {
-                    if (!reg.Link.InTransaction)
-                        continue;
-
-                    reg.Link.commit(autoRollBack);
-                }
-                catch (Exception ex)
-                {
-                    linkTxn_NotifyFailKeepUp(reg, TxnParticipantPhase.Commit, mainSucceeded: true, ex);
-                }
-            }
+            ResolveHub().OnAfterMainCommitSuccess(autoRollBack, LinkTxnLog);
         }
 
-        /// <summary>主败 / 显式 rollback / Dispose：从 rollback（InTransaction==false 略过，§6.5）。</summary>
+        /// <summary>主败 / rollback / Dispose：从 rollback。</summary>
         private void linkTxn_OnMainFailOrRollback()
         {
-            if (_linkTxns == null || _linkTxns.Count == 0)
-                return;
-            for (var i = 0; i < _linkTxns.Count; i++)
-            {
-                var reg = _linkTxns[i];
-                if (reg?.Link == null) continue;
-                try
-                {
-                    if (!reg.Link.InTransaction)
-                        continue;
-
-                    reg.Link.rollback();
-                }
-                catch (Exception ex)
-                {
-                    linkTxn_NotifyFailKeepUp(reg, TxnParticipantPhase.Rollback, mainSucceeded: false, ex);
-                }
-            }
+            ResolveHub().OnMainFailOrRollback(LinkTxnLog);
         }
 
-        /// <summary>Dispose 兜底：先从 rollback。</summary>
+        /// <summary>kit Dispose：从方收尾后清空配置池。</summary>
         private void linkTxn_OnDispose()
         {
-            linkTxn_OnMainFailOrRollback();
-            if (_linkTxns != null)
-                _linkTxns.Clear();
-        }
-
-        /// <summary>Client.Loggor + 已注册 OnFailKeepUp。</summary>
-        private void linkTxn_NotifyFailKeepUp(
-            LinkTxnRegistration reg,
-            TxnParticipantPhase phase,
-            bool mainSucceeded,
-            Exception ex)
-        {
-            if (reg == null)
-                return;
-
-            var fault = new TxnParticipantFault
-            {
-                ParticipantId = reg.Link != null ? reg.Link.ParticipantId : null,
-                Mode = reg.Mode,
-                Phase = phase,
-                MainSucceeded = mainSucceeded,
-                Exception = ex
-            };
-
-            var sb = new StringBuilder();
-            sb.Append("LinkTxn ");
-            sb.Append(phase);
-            sb.Append(" failed. ParticipantId=");
-            sb.Append(fault.ParticipantId);
-            sb.Append("; Mode=");
-            sb.Append(fault.Mode);
-            sb.Append("; MainSucceeded=");
-            sb.Append(fault.MainSucceeded);
-            if (ex != null)
-            {
-                sb.Append("; ");
-                sb.Append(ex.GetType().Name);
-                sb.Append(": ");
-                sb.Append(ex.Message);
-            }
-
-            var log = Client?.Loggor;
-            if (log != null && log.IsEnabled(LogLv.Error))
-                log.LogError(sb.ToString());
-            else
-                System.Diagnostics.Debug.WriteLine(sb.ToString());
-
-            var handler = reg.OnFailKeepUp ?? (reg.Link != null ? reg.Link.OnFailKeepUp : null);
-            if (handler == null)
-                return;
-            try
-            {
-                handler(fault);
-            }
-            catch (Exception handlerEx)
-            {
-                var msg2 = "LinkTxn OnFailKeepUp threw. ParticipantId=" + fault.ParticipantId + "; " +
-                           handlerEx.GetType().Name + ": " + handlerEx.Message;
-                if (log != null && log.IsEnabled(LogLv.Error))
-                    log.LogError(msg2);
-                else
-                    System.Diagnostics.Debug.WriteLine(msg2);
-            }
+            var hub = ResolveHub();
+            hub.OnMainFailOrRollback(LinkTxnLog);
+            hub.Clear();
+            _linkTxnHub = hub;
         }
     }
 }
