@@ -183,6 +183,63 @@ namespace mooSQL.Pure.Tests
             spy.RollbackCount.Should().Be(1);
         }
 
+        [Fact]
+        public void Dispose_after_commit_does_not_log_slave_rollback_errors()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+            AttachLog(master);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.withTxn(s);
+            m.beginTransaction();
+            m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+            m.commit();
+
+            m.Dispose();
+
+            _errors.Should().NotContain(e => e != null && e.IndexOf("Rollback", StringComparison.OrdinalIgnoreCase) >= 0,
+                "已收尾从方不应再触发 LinkTxn Rollback 噪音");
+            CountViaNewConn(_slavePath).Should().Be(1);
+        }
+
+        [Fact]
+        public void UseTransaction_after_withTxn_opens_slave()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.withTxn(s);
+            s.Executor.Should().BeNull();
+
+            // 先 withTxn，再经 useTransaction 挂载已开启的 Executor（不走 m.beginTransaction）
+            var donor = TestDatabaseHelper.UseSQL(master);
+            donor.beginTransaction();
+            var exe = donor.Executor;
+            donor.useTransaction(null!);
+            exe.Should().NotBeNull();
+
+            m.useTransaction(exe!);
+            s.Executor.Should().NotBeNull("useTransaction 应被动 begin 已登记从方");
+
+            m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+            CountViaNewConn(_slavePath).Should().Be(0);
+
+            m.commit();
+            CountViaNewConn(_masterPath).Should().Be(1);
+            CountViaNewConn(_slavePath).Should().Be(1);
+            s.Executor.Should().BeNull();
+        }
+
         private void AttachLog(DBInstance db)
         {
             if (db.client != null)

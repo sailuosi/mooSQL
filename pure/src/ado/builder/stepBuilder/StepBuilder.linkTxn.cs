@@ -156,7 +156,7 @@ namespace mooSQL.data
             }
         }
 
-        /// <summary>主败 / 显式 rollback：从 rollback。</summary>
+        /// <summary>主败 / 显式 rollback / Dispose：从 rollback（已收尾 SQLBuilder 略过，§6.5）。</summary>
         private void linkTxn_OnMainFailOrRollback()
         {
             if (_linkTxns == null || _linkTxns.Count == 0)
@@ -167,6 +167,11 @@ namespace mooSQL.data
                 if (reg?.Link == null) continue;
                 try
                 {
+                    // 与 begin 侧 G6 对称：已提交/已回滚的 SQLBuilder 从方不再 rollback，避免噪音日志
+                    var asKit = reg.Link as SQLBuilder;
+                    if (asKit != null && asKit.Executor == null)
+                        continue;
+
                     reg.Link.rollback();
                 }
                 catch (Exception ex)

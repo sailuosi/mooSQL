@@ -433,6 +433,8 @@ namespace mooSQL.data
                 executor.RouteContext = _pendingRouteContext;
             _pendingRouteContext = null;
             this.Executor = executor;
+            if (executor != null)
+                linkTxn_OnAfterMainBegin(executor.IsolationLevel);
             return this;
         }
         /// <summary>
