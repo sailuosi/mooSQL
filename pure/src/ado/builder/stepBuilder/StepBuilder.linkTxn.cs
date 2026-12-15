@@ -5,7 +5,7 @@ namespace mooSQL.data
 {
     public partial class StepBuilder
     {
-        /// <summary>kit 侧配置池（跨 commit 保留；仅 kit Dispose 时 Clear）。</summary>
+        /// <summary>kit 侧配置池（跨 commit/clear 保留；reset/Dispose 时 Clear）。</summary>
         private LinkTxnHub _linkTxnHub;
 
         private IExeLog LinkTxnLog => Client?.Loggor;
@@ -119,13 +119,13 @@ namespace mooSQL.data
             ResolveHub().OnMainFailOrRollback(LinkTxnLog);
         }
 
-        /// <summary>kit Dispose：从方收尾后清空配置池。</summary>
+        /// <summary>Dispose 入口：委托 <see cref="linkTxn_TearDownSessionAndHub"/>。</summary>
         private void linkTxn_OnDispose()
         {
             linkTxn_TearDownSessionAndHub();
         }
 
-        /// <summary>reset / Dispose：从方收尾、清空 Hub、释放本 kit Executor。</summary>
+        /// <summary>reset / Dispose：从方 rollback、Clear Hub、释放本 kit Executor。</summary>
         private void linkTxn_TearDownSessionAndHub()
         {
             var hub = ResolveHub();
