@@ -6,34 +6,183 @@ outline: deep
 
 ## 【第3代】 .net6/8/10/11 全面支持版
 
-### 2026-12-08 更新
+> 发版包日期以 `release/mooSQL.Ext.*.nupkg` 为准；下列 **v8.2.1.7～1.17** 与包文件时间对齐。当前仓库 `VersionPrefix`：**8.2.1.17**。
+
+### 2026-12-15 更新 v8.2.1.17
+- 说明
+
+    跨连接事务协同（阶段 1）落地；配套 PG 缺列类型容忍与会话释放加固。发版包日期 **2026-12-15**。
+
+- 新增功能——跨连接事务协同（Link Transaction）
+    - `ILinkTransaction` / `TxnMountMode` / `LinkTxnRegistration`：主事务启动后关联连接可自动挂载跟进
+    - `StepBuilder.linkTxn`、Prepare 代理与 `DBExecutor` 参与方相位；`reset` 纳入事务注册清理
+    - 统一事务口径与跨事务传递设计修订；补强 `LinkTransactionTests`
+
+- bug修复 / 稳定性
+    - 修复提交时 Session 非空而 Context 为 null 等隐性问题；释放路径清理
+    - PostgreSQL：增加对缺失字段类型的容忍
+
+### 2026-12-08 更新 v8.2.1.16
+- 说明
+
+    发版包日期 **2026-12-08**。含条件列表 / `where in` 强类型参数化，以及同版本续入的表名 `Fmt` 与空字符串语法糖（`VersionPrefix` 于 12-10 升至 1.16）。
+
+- 增强功能——条件列表参数化（WhereIn / DataFam）
+    - `WhereListBag` / `DelayWhereIn` / `SQLExpression.convert`：按 `DataFam` 类型化绑定，避免误展开
+    - 方言与测试：Npgsql / SQL Server / MySQL 等 `WhereInDataFamTyped` 用例
+
 - 增强功能——表特性 `Fmt` / `FmtKey` 命名转换
     - `[SooTable(Fmt = EntityNameFmt.SnakeCase|PascalCase|CamelCase)]`：仅对未写 Name 的表名与列名生效；显式 Name 不转换
     - `FmtKey` + `MooClient.RegisterNameFmt` / `EntityNameConvert.Register`：自定义转换器；`FmtKey` 优先于 `Fmt`
     - 表级风格优先于 Client 全局 `useTableNameConvert` / `useColumnNameConvert`；与连接级 `NameCase`/`NameQuote` 正交
     - 说明：AOT Source Generator 暂不读表 Fmt（见 dbclientbuilder 文档）
 
-### 2026-11-19 更新
+- 新增功能——空字符串语法糖
+    - SQLBuilder / 方言表达式侧空串便捷写入；配套 DbFunc 矩阵与单测
+
+### 2026-12-03 更新 v8.2.1.15
+- 说明
+
+    发版包日期 **2026-12-03**。仓库 `VersionPrefix` 由 **1.13 直接跳至 1.15**（无 1.14 号提交）。
+
+- 增强功能——列名映射
+    - `ColumnNameMatcher` + `DefaultTypeMap`：实体物化/映射时列名匹配加固
+    - 配套 `ColumnNameMatcherTests` / `DefaultTypeMapColumnMatchTests`
+
+- bug修复——Upsert / DDL 模式行为
+    - 恢复 upsert 模式既有行为（`DBTableCreator` 路径收敛）；文档 `tableddl` 同步
+
+- 其它
+    - 删除调试打印钩子
+
+### 2026-11-30 更新 v8.2.1.14
+- 说明
+
+    发版包日期 **2026-11-30**。仓库未单独提交 `VersionPrefix=8.2.1.14`（随后跳至 1.15）；本包为 1.13 之后、1.15 正式功能落地前的补发包。功能变更请以 **v8.2.1.13 / 1.15** 条目为准。
+
+### 2026-11-26 更新 v8.2.1.13
+- 说明
+
+    发版包日期 **2026-11-26**（提交「发版8.2.1.13」落在 11-27）。强类型赋值适配与带权限树查询。
+
+- 新增功能——带权限的树查询
+    - `TreeSQLBuilder`：树查询接入权限范围过滤
+
+- 增强功能——Queryable / 强类型赋值
+    - Queryable 对强类型赋值的适配；处理强类型写入错误路径
+
+### 2026-11-23 更新 v8.2.1.12
+- 说明
+
+    发版包日期 **2026-11-23**（同日晚于 1.11）。`VersionPrefix` 提交日为 11-25。
+
+- bug修复——强类型条件
+    - 处理强类型条件判定问题；配套 Guid Tag 列绑定等回归测试
+
+### 2026-11-23 更新 v8.2.1.11
+- 说明
+
+    发版包日期 **2026-11-23 12:02**。自 1.10 之后累计：net11、实体解析/Upsert、DDL Tag、以及 `where in` 字符串误展开修复。
+
+- bug修复——where in 字符串展开
+    - 修复 `where in` 误把 `string` 再次展开的问题（`WhereListBag` + 单测）
+
 - 框架——新增 **net11.0** TFM
     - `mooSQL.Pure` / `mooSQL.Ext`（及 Core 变体）、DuckDB / Aurora / EDB / CockroachDB / Turso Provider、`mooSQL.Tests` 已纳入 `net11.0`
     - 系统包（Caching / Channels / Sqlite / Odbc / OleDb）跟 **11.0.0**；第三方驱动暂复用 net10 线（TFM 回退）
     - SonnetDB 仍 `#if NET10_0_OR_GREATER`（覆盖 net11）
 
-### 2026-11-10 更新
 - 增强功能——实体解析器命名钩子与按名注册
     - `IEntityAnalyser.Name`：同名注册原地替换；默认解析器名为 `SooDefault`
     - 公开 `SooEntityAnalyser`（原 InternalEntityParser）；`DBClientBuilder.useDefaultEntityAnalyser` / `CreateDefaultEntityAnalyser`
     - `useTableNameConvert` / `useColumnNameConvert` 与 `ResolveTableName`/`ResolveColumnName`：隐式表/列名 Pascal/camel/snake 转换；显式特性名不转换
     - 工具类 `EntityNameConvert`（`ToSnakeCase` / `ToPascalCase` / `ToCamelCase`）
-### 2026-10-19 更新
+
+- 新增功能——Upsert API
+    - Upsert 方言接线、快速短路；AOT / Source Generator 默认启用与实体访问器强化
+
+- 增强功能——DDL / 插入回填
+    - DDL 字段类型 **Tag** 与 **IsFK** 能力
+    - 插入返回主键增强；SQLClip 默认别名；主键自动不可空；自动值功能强化
+    - 语法糖：`queryToList<T>` 等；修正查询实体快捷查询
+
+### 2026-11-12 更新 v8.2.1.10
+- 说明
+
+    发版包日期 **2026-11-12**（`VersionPrefix` 于 11-07 升至 1.10）。视图接线、异步 API、SQLite 修复与自增修正。
+
+- 新增功能——视图
+    - 视图能力整合接线；处理视图表名；命名规范化
+
+- 增强功能——异步 API
+    - 补充异步版 API；扩展方法增补
+
+- bug修复
+    - 修复 SQLite 相关问题；修正自增问题；适配升级后的语法
+    - 依赖版本升级
+
+### 2026-10-30 更新 v8.2.1.9
+- 说明
+
+    发版包日期 **2026-10-30**。仓储批量写入性能改造、建表助手模式、字段类型走方言。
+
+- 增强功能——仓储批量插入 / 更新 / 保存
+    - 批量插入与批量更新实施；性能复测（含 LiteORM 等对照）
+    - 修正批量更新路径问题
+
+- 增强功能——建表助手
+    - `DBTableCreator` 增加模式（upsert 等）；文档 `tableddl` 同步
+
+- 增强功能——字段类型与方言
+    - 实体字段类型接入方言处理逻辑；增强字段类型判定
+    - 修复表名方括号问题；补充缺失映射
+
+- 其它
+    - 动态查询能力说明文档；方言文档与「数据库类型扩展计划」；类名保护前缀
+
+### 2026-10-23 更新 v8.2.1.8
+- 说明
+
+    发版包日期 **2026-10-23**。插入返回 ID 能力 + where 相关 bug 修复发版。
+
+- 新增功能——插入返回 ID
+    - 实施插入返回 ID（阶段 1～2）；增补漏读特性与文档研讨
+
+- bug修复
+    - fix where-bug / 实体解析特殊情况；审计强化；清理注释警告与杂乱测试项
+    - 降级依赖以稳住发版面
+
+### 2026-10-21 更新 v8.2.1.7（PostgreSQL / Schema 深适配）
+- 说明
+
+    发版包日期 **2026-10-21**。在 1.5/1.6 基础上继续 PostgreSQL 与 Schema/SQLite DDL 深适配。
+
+- 增强功能——Schema / 库表元数据
+    - 增加数据库模式加载能力；表查询富功能方法
+    - 适配 SQLite 表结构查询与修改能力
+    - 修正 PG 下加载列信息时方言类型未加载问题；PG 保持 SQL 别名大小写
+
+- bug修复——PostgreSQL / 枚举建表
+    - 修复 PG 下 DDL 修改列报错；建表时无符合整数枚举未映射到数据库类型
+    - 强化实体解析完备性检查；参数类型与参数包裹方式调整
+    - 调整 API，处理重载重叠
+
+### 2026-10-20 更新 v8.2.1.6
+- 说明
+
+    发版包已入 `release/`（提交日 10-20）。衔接 1.5 与 1.7。
+
 - 新增功能——SQLBuilder.insertList 指定表名重载
     - 新增 `insertList<T>(IEnumerable<T> entity, string tbname)`：按物理表名 Bulk 批量插入，用于个性化分表
     - 与原 `insertList(entity)` 并存；`tbname` 必填，避免与无表名重载签名冲突
 
+- 其它
+    - 数据库索引可空断路处理；禁用 `Array.Empty` 相关路径调整；建表/数据库文档与发版配置
+
 ### 2026-10-16 更新 v8.2.1.5（PostgreSQL适配）
 - 说明
 
-    与 **v8.2.1.4** 同属 **PostgreSQL 适配** 的重要版本2（当前 `VersionPrefix`）。在 1.4 建表 / 枚举修复之后，继续收紧标识符包裹在查询物化路径上的行为，并附带强类型 set、实体物化等体验增强。
+    与 **v8.2.1.4** 同属 **PostgreSQL 适配** 的重要版本2。在 1.4 建表 / 枚举修复之后，继续收紧标识符包裹在查询物化路径上的行为，并附带强类型 set、实体物化等体验增强。
 
 - bugfix——PostgreSQL 实体查询
     - 再次修复 PostgreSQL 下 **实体查询报错**：根因是 **字段名称包裹** 处理不当（查询结果列名与实体映射对不齐）
