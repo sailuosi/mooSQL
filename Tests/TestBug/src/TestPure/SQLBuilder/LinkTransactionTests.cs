@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.IO;
+using FluentAssertions;
+using mooSQL.data;
+using mooSQL.data.model;
+using mooSQL.Pure.Tests.TestHelpers;
+using Xunit;
+
+namespace mooSQL.Pure.Tests
+{
+    public class LinkTransactionTests : IDisposable
+    {
+        private readonly string _masterPath;
+        private readonly string _slavePath;
+        private readonly List<string> _errors = new List<string>();
+
+        public LinkTransactionTests()
+        {
+            _masterPath = Path.Combine(Path.GetTempPath(), $"moo_ltx_m_{Guid.NewGuid():N}.db");
+            _slavePath = Path.Combine(Path.GetTempPath(), $"moo_ltx_s_{Guid.NewGuid():N}.db");
+        }
+
+        public void Dispose()
+        {
+            TryDelete(_masterPath);
+            TryDelete(_slavePath);
+        }
+
+        [Fact]
+        public void Begin_twice_skips_second_without_replacing_executor()
+        {
+            var db = CreateSqlite(_masterPath);
+            EnsureProbe(db);
+            var kit = TestDatabaseHelper.UseSQL(db);
+            kit.beginTransaction();
+            var exe1 = kit.Executor;
+            exe1.Should().NotBeNull();
+            kit.beginTransaction();
+            ReferenceEquals(kit.Executor, exe1).Should().BeTrue("G6: 重复 begin 应略过");
+            kit.rollback();
+        }
+
+        [Fact]
+        public void WithTxn_while_in_transaction_throws()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.beginTransaction();
+            Action act = () => m.withTxn(s);
+            act.Should().Throw<InvalidOperationException>().WithMessage("*已在事务中*");
+            m.rollback();
+        }
+
+        [Fact]
+        public void Pessimistic_dual_kit_commit_writes_both()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+            AttachLog(master);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.withTxn(s);
+            m.beginTransaction();
+            m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+            m.commit();
+
+            Count(master).Should().Be(1);
+            Count(slave).Should().Be(1);
+            s.Executor.Should().BeNull("从方 commit 后应清空 Executor");
+        }
+
+        [Fact]
+        public void Master_commit_success_slave_fail_keeps_master_and_notifies()
+        {
+            var master = CreateSqlite(_masterPath);
+            EnsureProbe(master);
+            AttachLog(master);
+
+            var faults = new List<TxnParticipantFault>();
+            var bad = new FailingLinkTransaction { FailOnCommit = true };
+            bad.OnFailKeepUp = f => faults.Add(f);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            m.withTxn(bad);
+            m.beginTransaction();
+            m.clear().setTable("ltx_probe").set("id", 2).set("name", "ok").doInsert();
+            m.commit();
+
+            Count(master).Should().Be(1, "主成从败不推翻主结果");
+            faults.Should().ContainSingle(f => f.Phase == TxnParticipantPhase.Commit && f.MainSucceeded);
+            _errors.Should().NotBeEmpty("须经 Client.Loggor 外输");
+        }
+
+        [Fact]
+        public void Master_rollback_calls_slave_rollback()
+        {
+            var master = CreateSqlite(_masterPath);
+            EnsureProbe(master);
+            var spy = new SpyLinkTransaction();
+            var m = TestDatabaseHelper.UseSQL(master);
+            m.withTxn(spy);
+            m.beginTransaction();
+            spy.BeginCount.Should().Be(1);
+            m.rollback();
+            spy.RollbackCount.Should().Be(1);
+        }
+
+        private void AttachLog(DBInstance db)
+        {
+            if (db.client != null)
+                db.client.useLogger(new CaptureLog(_errors));
+        }
+
+        private static DBInstance CreateSqlite(string path)
+        {
+            return TestDatabaseHelper.CreateTestDBInstance(
+                DataBaseType.SQLite,
+                "Data Source=" + path + ";Mode=ReadWriteCreate");
+        }
+
+        private static void EnsureProbe(DBInstance db)
+        {
+            db.ExeNonQuery(new SQLCmd(
+                "CREATE TABLE IF NOT EXISTS ltx_probe(id INTEGER PRIMARY KEY, name TEXT)"));
+        }
+
+        private static int Count(DBInstance db)
+        {
+            var dt = db.ExeQuery(new SQLCmd("SELECT COUNT(1) AS c FROM ltx_probe"));
+            return Convert.ToInt32(dt.Rows[0]["c"]);
+        }
+
+        private static void TryDelete(string path)
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch { /* ignore */ }
+        }
+
+        private sealed class CaptureLog : IExeLog
+        {
+            private readonly List<string> _sink;
+            public CaptureLog(List<string> sink) { _sink = sink; }
+            public bool IsEnabled(LogLv level) => true;
+            public void LogDebug(string msg) { }
+            public void LogWarning(string v) { }
+            public void LogError(string v) { _sink.Add(v); }
+        }
+
+        private class SpyLinkTransaction : ILinkTransaction
+        {
+            public int BeginCount { get; private set; }
+            public int RollbackCount { get; private set; }
+            public bool Open { get; private set; }
+            public string ParticipantId { get; set; } = Guid.NewGuid().ToString();
+            public TxnMountMode Mode { get; set; } = TxnMountMode.Pessimistic;
+            public Action<TxnParticipantFault>? OnFailKeepUp { get; set; }
+
+            public ILinkTransaction beginTransaction()
+            {
+                BeginCount++;
+                Open = true;
+                return this;
+            }
+
+            public ILinkTransaction beginTransaction(IsolationLevel lv) => beginTransaction();
+
+            public virtual void commit(bool autoRollBack = true)
+            {
+                if (!Open) throw new Exception("事务未开启");
+                Open = false;
+            }
+
+            public void rollback()
+            {
+                RollbackCount++;
+                Open = false;
+            }
+
+            public void Dispose() { Open = false; }
+        }
+
+        private sealed class FailingLinkTransaction : SpyLinkTransaction
+        {
+            public bool FailOnCommit { get; set; }
+
+            public override void commit(bool autoRollBack = true)
+            {
+                if (FailOnCommit)
+                    throw new InvalidOperationException("slave commit boom");
+                base.commit(autoRollBack);
+            }
+        }
+    }
+}

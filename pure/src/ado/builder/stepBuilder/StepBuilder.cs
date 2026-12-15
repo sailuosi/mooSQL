@@ -28,9 +28,16 @@ namespace mooSQL.data
        /// </summary>
         public override void Dispose()
         {
-            if(this.Executor != null)
+            try
             {
-                this.Executor.Dispose();
+                linkTxn_OnDispose();
+            }
+            finally
+            {
+                if (this.Executor != null)
+                {
+                    this.Executor.Dispose();
+                }
             }
         }
         // DBLive：架构成员在抽象 SQLBuilder 上
@@ -368,14 +375,25 @@ namespace mooSQL.data
         /// 开启事务，此后的所有的操作在commit前都会在一个事务中
         /// </summary>
         /// <returns></returns>
-        public override SQLBuilder beginTransaction() { 
-            SyncPendingRouteContext();
-            var prevCtx = Executor?.RouteContext?.Clone() ?? _pendingRouteContext?.Clone();
-            this.Executor= new  DBExecutor(this.DBLive);
-            Executor.RouteContext = prevCtx;
-            _pendingRouteContext = null;
-            Executor.beginTransaction();
-            return this;
+        public override SQLBuilder beginTransaction() {
+            if (Executor != null)
+                return this;
+            try
+            {
+                SyncPendingRouteContext();
+                var prevCtx = Executor?.RouteContext?.Clone() ?? _pendingRouteContext?.Clone();
+                this.Executor = new DBExecutor(this.DBLive);
+                Executor.RouteContext = prevCtx;
+                _pendingRouteContext = null;
+                Executor.beginTransaction();
+                linkTxn_OnAfterMainBegin(null);
+                return this;
+            }
+            catch
+            {
+                linkTxn_OnMainFailOrRollback();
+                throw;
+            }
         }
         /// <summary>
         /// 启动事务，同时指定隔离级别
@@ -384,14 +402,25 @@ namespace mooSQL.data
         /// <returns></returns>
         public override SQLBuilder beginTransaction(IsolationLevel lv)
         {
-            SyncPendingRouteContext();
-            var prevCtx = Executor?.RouteContext?.Clone() ?? _pendingRouteContext?.Clone();
-            this.Executor = new DBExecutor(this.DBLive);
-            Executor.RouteContext = prevCtx;
-            _pendingRouteContext = null;
-            Executor.useIsolationLevel(lv);
-            Executor.beginTransaction();
-            return this;
+            if (Executor != null)
+                return this;
+            try
+            {
+                SyncPendingRouteContext();
+                var prevCtx = Executor?.RouteContext?.Clone() ?? _pendingRouteContext?.Clone();
+                this.Executor = new DBExecutor(this.DBLive);
+                Executor.RouteContext = prevCtx;
+                _pendingRouteContext = null;
+                Executor.useIsolationLevel(lv);
+                Executor.beginTransaction();
+                linkTxn_OnAfterMainBegin(lv);
+                return this;
+            }
+            catch
+            {
+                linkTxn_OnMainFailOrRollback();
+                throw;
+            }
         }
         /// <summary>
         /// 使用一个已开启的事务执行器，此后的所有操作都在同一个事务中。
@@ -415,8 +444,36 @@ namespace mooSQL.data
             if (this.Executor == null) { 
                 throw new Exception("事务未开启");
             }
-            Executor.commit(autoRollBack);
-            this.Executor = null;
+            try
+            {
+                Executor.commit(autoRollBack);
+                this.Executor = null;
+                linkTxn_OnAfterMainCommitSuccess(autoRollBack);
+            }
+            catch
+            {
+                this.Executor = null;
+                linkTxn_OnMainFailOrRollback();
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
+        public override void rollback()
+        {
+            if (this.Executor == null)
+            {
+                throw new Exception("事务未开启");
+            }
+            try
+            {
+                Executor.rollback();
+                this.Executor = null;
+            }
+            finally
+            {
+                linkTxn_OnMainFailOrRollback();
+            }
         }
 
         /// <summary>

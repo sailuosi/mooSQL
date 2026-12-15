@@ -156,6 +156,34 @@ namespace mooSQL.data
         /// </summary>
         public override void commit(bool autoRollBack = true) => _inner.commit(autoRollBack);
         /// <summary>
+        /// rollback。
+        /// </summary>
+        public override void rollback() => _inner.rollback();
+        /// <summary>
+        /// withTxn。
+        /// </summary>
+        public override SQLBuilder withTxn(ILinkTransaction link) { _inner.withTxn(link); return this; }
+        /// <summary>
+        /// withTxn。
+        /// </summary>
+        public override SQLBuilder withTxn(ILinkTransaction link, TxnMountMode mode) { _inner.withTxn(link, mode); return this; }
+        /// <summary>
+        /// withTxn。
+        /// </summary>
+        public override SQLBuilder withTxn(ILinkTransaction link, Action<TxnParticipantFault> onFailKeepUp) { _inner.withTxn(link, onFailKeepUp); return this; }
+        /// <summary>
+        /// withTxn。
+        /// </summary>
+        public override SQLBuilder withTxn(ILinkTransaction link, TxnMountMode mode, Action<TxnParticipantFault> onFailKeepUp) { _inner.withTxn(link, mode, onFailKeepUp); return this; }
+        /// <summary>
+        /// unWithTxn。
+        /// </summary>
+        public override SQLBuilder unWithTxn(string participantId) { _inner.unWithTxn(participantId); return this; }
+        /// <summary>
+        /// unWithTxn。
+        /// </summary>
+        public override SQLBuilder unWithTxn(ILinkTransaction link) { _inner.unWithTxn(link); return this; }
+        /// <summary>
         /// SqlFilter。
         /// </summary>
         public override string SqlFilter(string source, bool onlyWrite) => _inner.SqlFilter(source, onlyWrite);

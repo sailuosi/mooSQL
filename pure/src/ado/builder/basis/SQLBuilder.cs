@@ -21,13 +21,43 @@ namespace mooSQL.data
     /// 不持有编排队列 / ScriptTemplate 等功能状态。
     /// 默认实现为 <see cref="StepBuilder"/>；延迟构造见 <see cref="PrepareSQLBuilder"/>（须显式 usePrepareSQL）。
     /// </summary>
-    public abstract partial class SQLBuilder : IDisposable
+    public abstract partial class SQLBuilder : IDisposable, ILinkTransaction
     {
         /// <summary>内核构造器。Prepare 指向组合的 Step；Step 指向自身。</summary>
         public abstract StepBuilder Inner { get; }
 
         /// <summary>数据库核心运行实例（架构成员）。</summary>
         public virtual DBInstance DBLive { get; protected set; }
+
+        private string _linkParticipantId;
+        private TxnMountMode _linkMountMode = TxnMountMode.Pessimistic;
+        private Action<TxnParticipantFault> _onFailKeepUp;
+
+        /// <inheritdoc />
+        public virtual string ParticipantId
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(_linkParticipantId))
+                    _linkParticipantId = Guid.NewGuid().ToString();
+                return _linkParticipantId;
+            }
+            set { _linkParticipantId = value; }
+        }
+
+        /// <inheritdoc />
+        public virtual TxnMountMode Mode
+        {
+            get { return _linkMountMode; }
+            set { _linkMountMode = value; }
+        }
+
+        /// <inheritdoc />
+        public virtual Action<TxnParticipantFault> OnFailKeepUp
+        {
+            get { return _onFailKeepUp; }
+            set { _onFailKeepUp = value; }
+        }
 
         /// <summary>
         /// 初始化 SQLBuilder 的新实例。
@@ -1488,6 +1518,9 @@ namespace mooSQL.data
         /// <param name="lv">隔离级别。</param>
         public abstract SQLBuilder beginTransaction(IsolationLevel lv);
 
+        ILinkTransaction ILinkTransaction.beginTransaction() => beginTransaction();
+        ILinkTransaction ILinkTransaction.beginTransaction(IsolationLevel lv) => beginTransaction(lv);
+
         /// <summary>
         /// 使用一个已开启的事务执行器，此后的所有操作都在同一个事务中。
         /// </summary>
@@ -1499,6 +1532,32 @@ namespace mooSQL.data
         /// </summary>
         /// <param name="autoRollBack">出错时是否自动回滚。</param>
         public abstract void commit(bool autoRollBack = true);
+
+        /// <summary>
+        /// 回滚事务。无活跃事务时抛出「事务未开启」。
+        /// </summary>
+        public abstract void rollback();
+
+        /// <summary>
+        /// 注册关联事务。若 link 自身仍 withTxn 了其它参与方，begin/commit/rollback 将级联扇出
+        /// （锁更久、失败面更大、无深度硬上限；失败不推翻本 kit 已成功主结果）。
+        /// </summary>
+        public abstract SQLBuilder withTxn(ILinkTransaction link);
+
+        /// <summary>注册关联事务并指定挂载模式（一期 Optimistic 仍按悲观执行）。</summary>
+        public abstract SQLBuilder withTxn(ILinkTransaction link, TxnMountMode mode);
+
+        /// <summary>注册关联事务并绑定失败仍维持委托。</summary>
+        public abstract SQLBuilder withTxn(ILinkTransaction link, Action<TxnParticipantFault> onFailKeepUp);
+
+        /// <summary>注册关联事务：模式 + 失败仍维持委托。</summary>
+        public abstract SQLBuilder withTxn(ILinkTransaction link, TxnMountMode mode, Action<TxnParticipantFault> onFailKeepUp);
+
+        /// <summary>按 ParticipantId 取消关联事务登记。</summary>
+        public abstract SQLBuilder unWithTxn(string participantId);
+
+        /// <summary>按实例取消关联事务登记。</summary>
+        public abstract SQLBuilder unWithTxn(ILinkTransaction link);
 
         /// <summary>
         /// SQL 注入过滤，防止 SQL 注入攻击。

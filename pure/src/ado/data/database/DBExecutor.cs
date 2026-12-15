@@ -230,6 +230,30 @@ namespace mooSQL.data
             return this;
         }
 
+        /// <summary>
+        /// 回滚事务，收尾方式与 <see cref="commit"/> 对称。
+        /// </summary>
+        public DBExecutor rollback()
+        {
+            if (session == null)
+            {
+                throw new Exception("当前没有事务!");
+            }
+            try
+            {
+                session.RollbackTransaction();
+            }
+            catch (Exception e)
+            {
+                throw new Exception("事务回滚失败", e);
+            }
+            finally
+            {
+                this.Dispose();
+            }
+            return this;
+        }
+
 
         /// <summary>
         /// 开放准备好的cmd，由用户自定义执行
