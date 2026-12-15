@@ -46,6 +46,9 @@ namespace mooSQL.data
         }
 
         /// <inheritdoc />
+        public virtual bool InTransaction => Executor != null;
+
+        /// <inheritdoc />
         public virtual TxnMountMode Mode
         {
             get { return _linkMountMode; }
@@ -1523,8 +1526,9 @@ namespace mooSQL.data
 
         /// <summary>
         /// 使用一个已开启的事务执行器，此后的所有操作都在同一个事务中。
+        /// 非 null 时被动 begin 已登记关联事务；null 仅卸下本 kit 引用，关联从方无动作。
         /// </summary>
-        /// <param name="executor">已开启的执行器。</param>
+        /// <param name="executor">已开启的执行器；null 表示卸下引用且从方无动作。</param>
         public abstract SQLBuilder useTransaction(DBExecutor executor);
 
         /// <summary>

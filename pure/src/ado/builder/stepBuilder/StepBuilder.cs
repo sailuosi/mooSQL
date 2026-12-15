@@ -424,6 +424,8 @@ namespace mooSQL.data
         }
         /// <summary>
         /// 使用一个已开启的事务执行器，此后的所有操作都在同一个事务中。
+        /// 非 null：被动 begin 已登记关联事务。null：仅卸下本 kit 的 Executor 引用，关联从方无动作
+        /// （视为继承方/外层事务已结束，勿对从方 rollback）。
         /// </summary>
         /// <param name="executor"></param>
         /// <returns></returns>
@@ -435,6 +437,7 @@ namespace mooSQL.data
             this.Executor = executor;
             if (executor != null)
                 linkTxn_OnAfterMainBegin(executor.IsolationLevel);
+            // else: 故意不调 linkTxn_* — 从方无动作
             return this;
         }
         /// <summary>

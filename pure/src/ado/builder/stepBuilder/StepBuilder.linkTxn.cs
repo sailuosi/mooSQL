@@ -113,15 +113,14 @@ namespace mooSQL.data
                 linkTxn_BeginOne(_linkTxns[i], isolationLevel);
         }
 
-        /// <summary>对单个登记项被动 begin；已开启则略过（G6）；异常吞并通知。</summary>
+        /// <summary>对单个登记项被动 begin；已开启则略过（G6 / InTransaction）；异常吞并通知。</summary>
         private void linkTxn_BeginOne(LinkTxnRegistration reg, IsolationLevel? isolationLevel)
         {
             if (reg?.Link == null)
                 return;
             try
             {
-                var asKit = reg.Link as SQLBuilder;
-                if (asKit != null && asKit.Executor != null)
+                if (reg.Link.InTransaction)
                     return;
 
                 if (isolationLevel.HasValue)
@@ -147,6 +146,9 @@ namespace mooSQL.data
                 if (reg?.Link == null) continue;
                 try
                 {
+                    if (!reg.Link.InTransaction)
+                        continue;
+
                     reg.Link.commit(autoRollBack);
                 }
                 catch (Exception ex)
@@ -156,7 +158,7 @@ namespace mooSQL.data
             }
         }
 
-        /// <summary>主败 / 显式 rollback / Dispose：从 rollback（已收尾 SQLBuilder 略过，§6.5）。</summary>
+        /// <summary>主败 / 显式 rollback / Dispose：从 rollback（InTransaction==false 略过，§6.5）。</summary>
         private void linkTxn_OnMainFailOrRollback()
         {
             if (_linkTxns == null || _linkTxns.Count == 0)
@@ -167,9 +169,7 @@ namespace mooSQL.data
                 if (reg?.Link == null) continue;
                 try
                 {
-                    // 与 begin 侧 G6 对称：已提交/已回滚的 SQLBuilder 从方不再 rollback，避免噪音日志
-                    var asKit = reg.Link as SQLBuilder;
-                    if (asKit != null && asKit.Executor == null)
+                    if (!reg.Link.InTransaction)
                         continue;
 
                     reg.Link.rollback();

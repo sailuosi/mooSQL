@@ -184,6 +184,34 @@ namespace mooSQL.Pure.Tests
         }
 
         [Fact]
+        public void Commit_skips_slave_not_in_transaction()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+            AttachLog(master);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.withTxn(s);
+            m.beginTransaction();
+            s.InTransaction.Should().BeTrue();
+
+            m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+            s.rollback();
+            s.InTransaction.Should().BeFalse();
+
+            m.commit();
+
+            _errors.Should().NotContain(e => e != null && e.IndexOf("Commit", StringComparison.OrdinalIgnoreCase) >= 0,
+                "从方已不在事务中时主 commit 不应产生 LinkTxn Commit 噪音");
+            CountViaNewConn(_masterPath).Should().Be(1);
+            CountViaNewConn(_slavePath).Should().Be(0, "从已自行 rollback，主 commit 不得再提交从写入");
+        }
+
+        [Fact]
         public void Dispose_after_commit_does_not_log_slave_rollback_errors()
         {
             var master = CreateSqlite(_masterPath);
@@ -302,6 +330,7 @@ namespace mooSQL.Pure.Tests
             public int BeginCount { get; private set; }
             public int RollbackCount { get; private set; }
             public bool Open { get; private set; }
+            public bool InTransaction => Open;
             public string ParticipantId { get; set; } = Guid.NewGuid().ToString();
             public TxnMountMode Mode { get; set; } = TxnMountMode.Pessimistic;
             public Action<TxnParticipantFault> OnFailKeepUp { get; set; } = null!;

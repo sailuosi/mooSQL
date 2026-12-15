@@ -16,6 +16,9 @@ namespace mooSQL.data
         /// <summary>无活跃事务时与 commit 对称抛错（如「事务未开启」）。</summary>
         void rollback();
 
+        /// <summary>当前是否持有活跃本地事务。协调器 G6 / 收尾 skip 以此为准。</summary>
+        bool InTransaction { get; }
+
         /// <summary>参与方标识；默认 Guid 字符串缓存。业务可 set 覆盖。</summary>
         string ParticipantId { get; set; }
         TxnMountMode Mode { get; set; }
