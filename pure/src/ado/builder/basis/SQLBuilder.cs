@@ -161,6 +161,7 @@ namespace mooSQL.data
 
         /// <summary>
         /// 清空所有配置信息到默认，相当于重新 new StepBuilder。
+        /// 含事务收尾（关联从方 rollback、清空关联登记、释放本 kit Executor）；与仅清语句构造的 <see cref="clear"/> 不同。
         /// </summary>
         public abstract SQLBuilder reset();
 

@@ -269,6 +269,31 @@ namespace mooSQL.Pure.Tests
         }
 
         [Fact]
+        public void Reset_rolls_back_slave_and_clears_hub()
+        {
+            var master = CreateSqlite(_masterPath);
+            var slave = CreateSqlite(_slavePath);
+            EnsureProbe(master);
+            EnsureProbe(slave);
+
+            var m = TestDatabaseHelper.UseSQL(master);
+            var s = TestDatabaseHelper.UseSQL(slave);
+            m.withTxn(s);
+            m.beginTransaction();
+            m.clear().setTable("ltx_probe").set("id", 1).set("name", "m").doInsert();
+            s.clear().setTable("ltx_probe").set("id", 1).set("name", "s").doInsert();
+
+            m.reset();
+
+            m.InTransaction.Should().BeFalse();
+            s.InTransaction.Should().BeFalse();
+            CountViaNewConn(_masterPath).Should().Be(0);
+            CountViaNewConn(_slavePath).Should().Be(0);
+            // Hub 已 Clear，可再次登记同一从方
+            m.withTxn(s);
+        }
+
+        [Fact]
         public void Executor_handoff_commit_fans_out()
         {
             var master = CreateSqlite(_masterPath);

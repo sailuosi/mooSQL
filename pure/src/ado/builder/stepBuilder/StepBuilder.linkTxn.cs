@@ -122,10 +122,22 @@ namespace mooSQL.data
         /// <summary>kit Dispose：从方收尾后清空配置池。</summary>
         private void linkTxn_OnDispose()
         {
+            linkTxn_TearDownSessionAndHub();
+        }
+
+        /// <summary>reset / Dispose：从方收尾、清空 Hub、释放本 kit Executor。</summary>
+        private void linkTxn_TearDownSessionAndHub()
+        {
             var hub = ResolveHub();
             hub.OnMainFailOrRollback(LinkTxnLog);
             hub.Clear();
             _linkTxnHub = hub;
+            if (Executor != null)
+            {
+                try { Executor.Dispose(); }
+                catch { /* 收尾尽力而为 */ }
+                Executor = null;
+            }
         }
     }
 }

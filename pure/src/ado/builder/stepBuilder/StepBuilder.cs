@@ -28,17 +28,7 @@ namespace mooSQL.data
        /// </summary>
         public override void Dispose()
         {
-            try
-            {
-                linkTxn_OnDispose();
-            }
-            finally
-            {
-                if (this.Executor != null)
-                {
-                    this.Executor.Dispose();
-                }
-            }
+            linkTxn_OnDispose();
         }
         // DBLive：架构成员在抽象 SQLBuilder 上
         /// <summary>
@@ -487,12 +477,14 @@ namespace mooSQL.data
         }
 
         /// <summary>
-        /// 清空所有配置信息到默认，相当于重新new StepBuilder
+        /// 清空所有配置信息到默认，相当于重新 new StepBuilder。
+        /// 含事务收尾：关联从方 rollback、清空 LinkTxnHub、释放本 kit Executor。
         /// </summary>
         /// <returns></returns>
 
         public override SQLBuilder reset()
         {
+            linkTxn_TearDownSessionAndHub();
             this.groups.Clear();
             this.unionHolder.Clear();
             this.CTECollection.Clear();
