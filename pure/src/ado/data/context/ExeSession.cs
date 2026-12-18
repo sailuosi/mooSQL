@@ -256,7 +256,7 @@ namespace mooSQL.data.context
             catch (Exception ex)
             {
                 _watchor.WriteDbSessionBeginTransactionError(operationId, this, ex);
-                throw;
+                throw ex;
             }
         }
 
@@ -286,7 +286,7 @@ namespace mooSQL.data.context
             catch (Exception ex)
             {
                 _watchor.WriteDbSessionBeginTransactionError(operationId, this, ex);
-                throw;
+                throw ex;
             }
         }
         /// <summary>
@@ -324,7 +324,7 @@ namespace mooSQL.data.context
             catch (Exception ex)
             {
                 _watchor.WriteDbSessionCommitError(operationId, this, ex);
-                throw;
+                throw ex;
             }
             finally
             {
@@ -366,7 +366,7 @@ namespace mooSQL.data.context
                 transaction.Rollback();
                 this.transState = ExeSessionTransState.Rollbacked;
                 _watchor.WriteDbSessionCommitError(operationId, this, ex);
-                
+                throw ex;
             }
             finally
             {
@@ -414,7 +414,7 @@ namespace mooSQL.data.context
             catch (Exception ex)
             {
                 _watchor.WriteDbSessionRollbackError(operationId, this, ex);
-                throw;
+                throw ex;
             }
             finally
             {
@@ -470,7 +470,7 @@ namespace mooSQL.data.context
             catch (Exception ex)
             {
                 _watchor.WriteDbSessionDisposeError(operationId, this, ex);
-                throw;
+                throw ex;
             }
         }
     }
