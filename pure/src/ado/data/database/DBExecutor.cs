@@ -227,7 +227,7 @@ namespace mooSQL.data
                 if (autoRollback) { 
                     session.RollbackTransaction();
                 }
-                throw new Exception("事务提交失败", e);
+                throw new Exception("事务提交失败："+e.Message, e);
             }
             finally
             {
