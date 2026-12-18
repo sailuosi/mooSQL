@@ -26,6 +26,6 @@ namespace mooSQL.data
         /// <summary>
         /// 内部成员说明。
         /// </summary>
-        void RollbackTransaction();
+        void RollbackTransaction(string msg);
     }
 }

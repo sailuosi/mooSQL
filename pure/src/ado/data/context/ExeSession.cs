@@ -377,12 +377,15 @@ namespace mooSQL.data.context
         /// <summary>
         /// 回滚事务。
         /// </summary>
-        public void RollbackTransaction()
+        public void RollbackTransaction(string msg = null)
         {
             var operationId = string.Empty;
+            if (msg != null) {
+                operationId = msg;
+            }
             try
             {
-                operationId = _watchor.WriteDbSessionRollbackBefore(this);
+                operationId += _watchor.WriteDbSessionRollbackBefore(this);
 
                 #region Impl
 

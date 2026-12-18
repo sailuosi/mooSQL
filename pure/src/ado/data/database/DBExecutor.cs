@@ -332,10 +332,10 @@ namespace mooSQL.data
                 if (sql != null && DBLive?.dialect?.expression != null) {
                     sqlTxt = sql.toRawSQL(DBLive.dialect.expression.paraPrefix);
                 }
-                var msg = string.Format("执行SQL期间发生异常：{0},SQL语句为：{1}", e.Message, sqlTxt);
+                var msg = string.Format("连接位{2}[{3}]执行SQL期间发生异常：{0},SQL语句为：{1}", e.Message, sqlTxt,DBLive.config.index,DBLive.config.name);
                 if (this.OnErrBehavior == DBExecBehavior.RollbackAndBreak)
                 {
-                    Context?.session?.RollbackTransaction();
+                    Context?.session?.RollbackTransaction(msg);
                     this.KeepOpen = false;
                     throw new Exception(msg+"，事务已回滚", e);
                 }
