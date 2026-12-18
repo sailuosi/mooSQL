@@ -1,6 +1,6 @@
 
 
-���ݿ�汾���SQL
+数据库版本检测SQL
 SELECT VERSION from PRODUCT_COMPONENT_VERSION WHERE ROWNUM = 1
 
 //SQL Server

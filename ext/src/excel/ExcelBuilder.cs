@@ -21,7 +21,7 @@ using mooSQL.data;
 namespace mooSQL.excel
 {
     /// <summary>
-    /// Excel�������Ĵ��� �ࡣ
+    /// Excel导出表格的创建 类。
     /// </summary>
     public partial class ExcelBuilder
     {
@@ -39,47 +39,47 @@ namespace mooSQL.excel
         /*
         private void getCellFormatByDataType(string str)
         {
-            //�����г��˳��õ��ֶ�����  
+            //下面列出了常用的字段类型  
             switch (str)
             {
                 
-                case stylexls.ͷ:
+                case stylexls.头:
                     // cellStyle.FillPattern = FillPatternType.LEAST_DOTS;  
                     cellStyle.SetFont(font12);
                     break;
-                case stylexls.ʱ��:
+                case stylexls.时间:
                     IDataFormat datastyle = wb.CreateDataFormat();
 
                     cellStyle.DataFormat = datastyle.GetFormat("yyyy/mm/dd");
                     cellStyle.SetFont(font);
                     break;
-                case stylexls.����:
+                case stylexls.数字:
                     cellStyle.DataFormat = HSSFDataFormat.GetBuiltinFormat("0.00");
                     cellStyle.SetFont(font);
                     break;
-                case stylexls.Ǯ:
+                case stylexls.钱:
                     IDataFormat format = wb.CreateDataFormat();
-                    cellStyle.DataFormat = format.GetFormat("��#,##0");
+                    cellStyle.DataFormat = format.GetFormat("￥#,##0");
                     cellStyle.SetFont(font);
                     break;
                 case stylexls.url:
                     fontcolorblue.Underline = 1;
                     cellStyle.SetFont(fontcolorblue);
                     break;
-                case stylexls.�ٷֱ�:
+                case stylexls.百分比:
                     cellStyle.DataFormat = HSSFDataFormat.GetBuiltinFormat("0.00%");
                     cellStyle.SetFont(font);
                     break;
-                case stylexls.���Ĵ�д:
+                case stylexls.中文大写:
                     IDataFormat format1 = wb.CreateDataFormat();
                     cellStyle.DataFormat = format1.GetFormat("[DbNum2][$-804]0");
                     cellStyle.SetFont(font);
                     break;
-                case stylexls.��ѧ������:
+                case stylexls.科学计数法:
                     cellStyle.DataFormat = HSSFDataFormat.GetBuiltinFormat("0.00E+00");
                     cellStyle.SetFont(font);
                     break;
-                case stylexls.Ĭ��:
+                case stylexls.默认:
                     cellStyle.SetFont(font);
                     break;
             }
@@ -129,7 +129,7 @@ namespace mooSQL.excel
             return res;
         }
         /// <summary>
-        /// DataTable������Excel�ļ�
+        /// DataTable导出到Excel文件
         /// </summary>
         public void saveToFile(ExportTarget tar)
         {
@@ -157,7 +157,7 @@ namespace mooSQL.excel
             var workbook = tar.book;
             var sheet = workbook.CreateSheet();
 
-            #region �һ��ļ� ������Ϣ
+            #region 右击文件 属性信息
             if (tar.excelVersion != "2007")
             {
                 var realbook = workbook as HSSFWorkbook;
@@ -168,13 +168,13 @@ namespace mooSQL.excel
                     realbook.DocumentSummaryInformation = dsi;
 
                     SummaryInformation si = PropertySetFactory.CreateSummaryInformation();
-                    si.Author = tar.Author; //���xls�ļ�������Ϣ
-                    si.ApplicationName = tar.ApplicationName; //���xls�ļ�����������Ϣ
-                    si.LastAuthor = tar.LastAuthor; //���xls�ļ���󱣴�����Ϣ
-                    si.Comments = tar.AuthorInfo; //���xls�ļ�������Ϣ
-                    si.Title = tar.Title; //���xls�ļ�������Ϣ
+                    si.Author = tar.Author; //填加xls文件作者信息
+                    si.ApplicationName = tar.ApplicationName; //填加xls文件创建程序信息
+                    si.LastAuthor = tar.LastAuthor; //填加xls文件最后保存者信息
+                    si.Comments = tar.AuthorInfo; //填加xls文件作者信息
+                    si.Title = tar.Title; //填加xls文件标题信息
 
-                    si.Subject = tar.Theme;//����ļ�������Ϣ
+                    si.Subject = tar.Theme;//填加文件主题信息
                     si.CreateDateTime = DateTime.Now;
                     realbook.SummaryInformation = si;
                     workbook = realbook;
@@ -196,7 +196,7 @@ namespace mooSQL.excel
             int rowIndex = 0;
             foreach (DataRow row in dtSource.Rows)
             {
-                #region �½��������ͷ�������ͷ����ʽ
+                #region 新建表，填充表头，填充列头，样式
                 if ((rowIndex == 65535 && tar.excelVersion != "2007") || rowIndex == 0)
                 {
                     if (rowIndex != 0)
@@ -205,7 +205,7 @@ namespace mooSQL.excel
                         rowIndex = 0;
                     }
 
-                    #region ��ͷ����ʽ
+                    #region 表头及样式
                     if (tar.hasTitle)
                     {
                         var headerRow = sheet.CreateRow(rowIndex);
@@ -220,7 +220,7 @@ namespace mooSQL.excel
                     #endregion
 
 
-                    #region ��ͷ����ʽ
+                    #region 列头及样式
                     {
                         var headerRow = sheet.CreateRow(rowIndex);
                         headerRow.HeightInPoints = tar.colnameHeight;
@@ -231,7 +231,7 @@ namespace mooSQL.excel
                             cell.SetCellValue(col.caption);
                             cell.CellStyle = tar.colNameStyle;
 
-                            //�����п�
+                            //设置列宽
                             int widtd = 250;
                             if (col.width < widtd)
                             {
@@ -253,7 +253,7 @@ namespace mooSQL.excel
                 #endregion
 
 
-                #region �������
+                #region 填充内容
                 var dataRow = sheet.CreateRow(rowIndex);
                 dataRow.HeightInPoints = tar.colvalueHeight;
                 //foreach (DataColumn column in dtSource.Columns)
@@ -276,11 +276,11 @@ namespace mooSQL.excel
                     switch (typename)
                     {
                         case "Guid":
-                        case "String"://�ַ�������
+                        case "String"://字符串类型
                             //newCell.SetCellValue(drValue);
                             newCell.SetCellType(CellType.String);
                             break;
-                        case "DateTime"://��������
+                        case "DateTime"://日期类型
                             DateTime dateV;
                             if (DateTime.TryParse(drValue, out dateV))
                             {
@@ -288,13 +288,13 @@ namespace mooSQL.excel
                             }
                             newCell.CellStyle.DataFormat = format.GetFormat("yyyy-mm-dd");
                             break;
-                        case "Boolean"://������
+                        case "Boolean"://布尔型
                             bool boolV = false;
                             bool.TryParse(drValue, out boolV);
                             newCell.SetCellValue(boolV);
                             newCell.SetCellType(CellType.Boolean);
                             break;
-                        case "Int16"://����
+                        case "Int16"://整型
                         case "Int32":
                         case "Int64":
                         case "Byte":
@@ -306,7 +306,7 @@ namespace mooSQL.excel
                             //newCell.CellStyle.DataFormat = 0;
                             newCell.SetCellType(CellType.String);
                             break;
-                        case "Decimal"://������
+                        case "Decimal"://浮点型
                         case "Double":
                             double doubV = 0;
                             double.TryParse(drValue, out doubV);
@@ -315,7 +315,7 @@ namespace mooSQL.excel
                             //newCell.CellStyle.DataFormat = format.GetFormat("0.00");
                             newCell.SetCellType(CellType.String);
                             break;
-                        case "DBNull"://��ֵ����
+                        case "DBNull"://空值处理
                             newCell.SetCellValue("");
 
                             break;
@@ -334,7 +334,7 @@ namespace mooSQL.excel
          HSSFCellStyle lo_Style = (HSSFCellStyle)lo_workbook.CreateCellStyle();
          lo_Style.DataFormat = HSSFDataFormat.GetBuiltinFormat("@");
 
-         ���⸽��Դ���е�ע�Ͳ��֣�����HSSFDataFormat������
+         另外附下源码中的注释部分，关于HSSFDataFormat参数的
 
           0, "General"
            1, "0"
@@ -387,7 +387,7 @@ namespace mooSQL.excel
                 ms.AllowClose = true;
 
                 //sheet.Dispose();
-                //workbook.Dispose();//һ��ֻ��д��һ����OK�ˣ�����������ͷ�������Դ������ǰ�汾����������ֻ�ͷ�sheet
+                //workbook.Dispose();//一般只用写这一个就OK了，他会遍历并释放所有资源，但当前版本有问题所以只释放sheet
                 return ms;
             }
         }
@@ -425,10 +425,10 @@ namespace mooSQL.excel
         }
 
 
-        /// <summary>��ȡexcel
-        /// Ĭ�ϵ�һ��Ϊ��ͷ
+        /// <summary>读取excel
+        /// 默认第一行为标头
         /// </summary>
-        /// <param name="strFileName">excel�ĵ�·��</param>
+        /// <param name="strFileName">excel文档路径</param>
         /// <returns></returns>
         public static DataTable Import(string strFileName)
         {

@@ -132,9 +132,9 @@ namespace mooSQL.data.taos
             => ConnectionString = connectionString;
 
         /// <summary>
-        ///   ���ݿ��������ַ
+        ///   数据库服务器地址
         /// </summary>
-        /// <value>���ݿ��������ַ</value>
+        /// <value>数据库服务器地址</value>
         public virtual string DataSource
         {
             get => _dataSource;
@@ -142,7 +142,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// �û���
+        /// 用户名
         /// </summary>
         public virtual string Username
         {
@@ -151,7 +151,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// �ַ�����
+        /// 字符编码
         /// </summary>
         public virtual string Charset
         {
@@ -160,7 +160,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// ���ݿ�����
+        /// 数据库密码
         /// </summary>
         public virtual string Password
         {
@@ -178,7 +178,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// �̳߳ش�С Ŀǰ���� libtaos ��̬����Ч��
+        /// 线程池大小 目前仅对 libtaos 动态库有效。
         /// </summary>
         public virtual int PoolSize
         {
@@ -187,7 +187,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// Э�����ͣ� Ĭ��Ϊ��ʱΪ Native
+        /// 协议类型， 默认为空时为 Native
         /// </summary>
         public virtual string Protocol
         {
@@ -196,7 +196,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// Ĭ��Ϊ��ʱΪ Asia/Shanghai
+        /// 默认为空时为 Asia/Shanghai
         /// </summary>
         public virtual string TimeZone
         {
@@ -238,7 +238,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// ָ��Ҫ���ʵ����ݿ⡣
+        /// 指定要访问的数据库。
         /// </summary>
         public virtual string DataBase
         {
@@ -249,7 +249,7 @@ namespace mooSQL.data.taos
         internal bool ForceDatabaseName { get; set; } = false;
 
         /// <summary>
-        /// ���ӳ�ʱʱ��
+        /// 连接超时时长
         /// </summary>
         public int ConnectionTimeout
         {
@@ -523,7 +523,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// ʹ��RESTful�������ݿ�
+        /// 使用RESTful访问数据库
         /// </summary>
         /// <returns></returns>
         public TaosConnectionStringBuilder UseRESTful()
@@ -534,7 +534,7 @@ namespace mooSQL.data.taos
         }
 
         /// <summary>
-        /// ʹ��WebSocket�������ݿ�
+        /// 使用WebSocket访问数据库
         /// </summary>
         public TaosConnectionStringBuilder UseWebSocket()
         {
@@ -561,7 +561,7 @@ namespace mooSQL.data.taos
             return this;
         }
         /// <summary>
-        /// ʹ��libtaos��̬��������ݿ�
+        /// 使用libtaos动态库访问数据库
         /// </summary>
         /// <returns></returns>
         public TaosConnectionStringBuilder UseNative()

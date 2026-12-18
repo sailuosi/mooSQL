@@ -4,7 +4,7 @@ using System.Text;
 namespace mooSQL.data
 {
     /// <summary>
-    /// ���๦������ SQLBuilder����
+    /// 本类功能已在 SQLBuilder集成
     /// </summary>
     public class MergeInto
     {
@@ -52,7 +52,7 @@ namespace mooSQL.data
         }
 
         /// <summary>
-        /// ���update�ļ�ֵ��
+        /// 添加update的键值对
         /// </summary>
         /// <param name="tarField"></param>
         /// <param name="srcField"></param>
@@ -61,7 +61,7 @@ namespace mooSQL.data
             this.updateKV.Add(new string[] { tarField, srcField });
         }
         /// <summary>
-        /// ���insert
+        /// 添加insert
         /// </summary>
         /// <param name="tarField"></param>
         /// <param name="srcField"></param>
