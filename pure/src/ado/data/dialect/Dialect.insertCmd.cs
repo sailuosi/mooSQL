@@ -41,16 +41,39 @@ namespace mooSQL.data
                 return one;
             }
 
-            var paramsPerRow = Math.Max(1, CountInsertParamsForRow(group, rowIds[0]));
             var maxPara = paramMaxSize > 0 ? paramMaxSize : 2500;
             var baseCount = basePs != null ? basePs.Count : 0;
             var room = maxPara - baseCount;
-            if (room < 1) room = paramsPerRow;
             var batchCap = batchSize > 0 ? batchSize : int.MaxValue;
-            var rowsPerBatch = Math.Min(batchCap, Math.Max(1, room / paramsPerRow));
 
-            // 未超批：一次 buildInsert，避免按段分配
-            if (rowIds.Count <= rowsPerBatch)
+            // 只统计有效行。columns 按首次出现排序，某列可能只在后续分片有值。
+            var paramCounts = new int[rowIds.Count];
+            var columnIndexes = new List<int>(group.columns.Count);
+            var uniform = rowIds[rowIds.Count - 1] == group.RowIndex;
+            var totalParams = 0;
+            for (var c = 0; c < group.columns.Count; c++)
+            {
+                var field = group.columns[c];
+                if (field == null) continue;
+                var present = 0;
+                for (var r = 0; r < rowIds.Count; r++)
+                {
+                    if (!field.values.TryGetValue(rowIds[r], out var pair) || !pair.insetable)
+                        continue;
+                    present++;
+                    if (pair.paramed)
+                    {
+                        paramCounts[r]++;
+                        totalParams++;
+                    }
+                }
+                if (present == 0) continue;
+                columnIndexes.Add(c);
+                if (present != rowIds.Count) uniform = false;
+            }
+
+            // 只有每行写入相同列时，才可以按当前行取列名。
+            if (uniform && rowIds.Count <= batchCap && totalParams <= room)
             {
                 var sql = group.buildInsert();
                 var one = new SQLCmd(sql, basePs ?? group.ps);
@@ -60,20 +83,29 @@ namespace mooSQL.data
             }
 
             var prefix = expression != null ? expression.paraPrefix : "@";
-            var insertCols = group.buildInsertFieldsForRow(rowIds[0]);
+            var insertCols = string.Join(",", columnIndexes.ConvertAll(i => group.columns[i].key));
             var segments = new List<SQLSeg>();
 
-            for (var i = 0; i < rowIds.Count; i += rowsPerBatch)
+            for (var i = 0; i < rowIds.Count;)
             {
-                var take = Math.Min(rowsPerBatch, rowIds.Count - i);
-                var para = new Paras();
+                var start = i;
+                var remaining = room;
+                // 单行已超限时仍按已有行为单独交给方言执行。
+                do
+                {
+                    remaining -= paramCounts[i++];
+                }
+                while (i < rowIds.Count && i - start < batchCap && paramCounts[i] <= remaining);
+
+                var para = columnIndexes.Count == group.columns.Count
+                    ? new Paras() : new InsertSegmentParas(columnIndexes);
                 if (basePs != null)
                     para.Copy(basePs);
 
-                var valueSqls = new List<string>(take);
-                for (var r = 0; r < take; r++)
+                var valueSqls = new List<string>(i - start);
+                for (var r = start; r < i; r++)
                 {
-                    var rowIndex = rowIds[i + r];
+                    var rowIndex = rowIds[r];
                     var cellSql = ParameterizeInsertRowFromGroup(group, rowIndex, para, prefix);
                     if (!string.IsNullOrEmpty(cellSql))
                         valueSqls.Add(cellSql);
@@ -117,19 +149,11 @@ namespace mooSQL.data
             return cmd;
         }
 
-        static int CountInsertParamsForRow(SqlGoup group, int rowIndex)
+        // 保留虚方法签名。仅当存在整批不可插入列时，随段传递列下标，避免修改共享的 group。
+        private sealed class InsertSegmentParas : Paras
         {
-            var n = 0;
-            if (group?.columns == null) return 0;
-            foreach (SetFrag field in group.columns)
-            {
-                if (field == null) continue;
-                if (!field.values.TryGetValue(rowIndex, out var pair)) continue;
-                if (pair.insetable == false) continue;
-                if (pair.paramed)
-                    n++;
-            }
-            return n;
+            public readonly List<int> ColumnIndexes;
+            public InsertSegmentParas(List<int> columnIndexes) { ColumnIndexes = columnIndexes; }
         }
 
         /// <summary>
@@ -141,16 +165,17 @@ namespace mooSQL.data
                 return null;
 
             var sb = new StringBuilder();
-            var first = true;
-            var col = 0;
-            foreach (SetFrag field in group.columns)
+            var indexes = (para as InsertSegmentParas)?.ColumnIndexes;
+            var count = indexes != null ? indexes.Count : group.columns.Count;
+            for (var col = 0; col < count; col++)
             {
-                if (field == null) continue;
-                if (!field.values.TryGetValue(rowIndex, out var pair)) continue;
-                if (pair.insetable == false) continue;
-
-                if (!first) sb.Append(",");
-                first = false;
+                var field = group.columns[indexes != null ? indexes[col] : col];
+                if (col > 0) sb.Append(",");
+                if (!field.values.TryGetValue(rowIndex, out var pair) || !pair.insetable)
+                {
+                    sb.Append("NULL");
+                    continue;
+                }
 
                 if (pair.paramed)
                 {
@@ -168,9 +193,8 @@ namespace mooSQL.data
                         lit = "NULL";
                     sb.Append(lit);
                 }
-                col++;
             }
-            return first ? null : sb.ToString();
+            return count == 0 ? null : sb.ToString();
         }
     }
 }
